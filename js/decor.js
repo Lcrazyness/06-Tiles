@@ -68,6 +68,7 @@ function targetIds(fx) { const t = Number(fx.target); return Number.isFinite(t) 
 
 // fire one trigger (instant=true while fast-forwarding to a checkpoint)
 function decorFire(fx, t, instant) {
+  if (fx.type === 'weather' || fx.type === 'bezel') { if (typeof lvlFx === 'function') lvlFx(fx); return; }
   const dur = instant ? 0 : Math.max(0, Number(fx.dur) || 0), ez = fx.ease || 'out';
   switch (fx.type) {
     case 'move': targetIds(fx).forEach(g => { const s = gs(g); addTween(s, 'dx', s.dx + (Number(fx.dx) || 0), t, dur, ez); addTween(s, 'dy', s.dy + (Number(fx.dy) || 0), t, dur, ez); }); break;
