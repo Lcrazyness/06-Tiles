@@ -558,3 +558,5 @@ body.mt-aurora { --bg1:#0a2a3a; --bg2:#1d8f78; --bg3:#071a26; --void:#040e16; --
 #phone-bezel .b1{left:-3px;top:18%}#phone-bezel .b2{left:-3px;top:30%}#phone-bezel .b3{right:-3px;top:24%;height:14%}
 #lvl-weather{position:fixed;z-index:11;pointer-events:none}
 #end-fx{position:fixed;left:0;top:0;width:100%;height:100%;z-index:85;pointer-events:none;display:none}
+
+#xmas-menu{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;align-items:stretch}#xmas-menu .xm-wrap{width:100%;flex:0 0 auto}
