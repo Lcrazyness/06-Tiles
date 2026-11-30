@@ -42,7 +42,8 @@ function layoutCanvas() {
     availH = Math.max(160, vh - bar - dockH - 4);
   }
   const dockW = (inEditor && vw >= 900 && document.getElementById('editor-ui').classList.contains('docked')) ? 300 : 0;
-  const scale = Math.min((vw - dockW) / GW, availH / GH);
+  const bz = (typeof bezelPx !== 'undefined' && bezelPx > 0) ? bezelPx : 0;   // phone-frame sides (set by the Phone frame effect)
+  const scale = Math.min((vw - dockW - 2 * bz) / GW, (availH - 2 * bz) / GH);
   const cssW = Math.max(120, Math.floor(GW * scale));
   const cssH = Math.max(214, Math.floor(GH * scale));
   const left = Math.floor((vw - dockW - cssW) / 2);
@@ -51,6 +52,7 @@ function layoutCanvas() {
   canvas.style.height = cssH + 'px';
   canvas.style.left = left + 'px';
   canvas.style.top = y + 'px';
+  if (typeof placeLevelFx === 'function') placeLevelFx(left, y, cssW, cssH);
 
   const dpr = window.devicePixelRatio || 1;
   const S = Math.max(1, Math.min(3, (cssW * dpr) / GW));
