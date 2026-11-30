@@ -15,6 +15,7 @@ function applyEvent(ev) {
   document.body.classList.toggle('xm-theme', xmasActive());
   try { applyMenuTheme(getAuthUser()); } catch (e) {}
   const xb = document.getElementById('xmas-btn'); if (xb) xb.classList.toggle('hidden', !xmasActive());
+  const lb = document.getElementById('locker-btn'); if (lb) lb.classList.toggle('hidden', !xmasActive());   // Locker appears with the Christmas update (admins early)
   renderEventBanner(); leavesStart(); lightsStart();
 }
 function eventLeft(ts) { const m = Math.max(0, Math.round((ts - Date.now()) / 60000)); return m >= 1440 ? Math.ceil(m / 1440) + ' days' : m >= 60 ? Math.round(m / 60) + ' hours' : m + ' min'; }
@@ -133,6 +134,7 @@ const FX_SW = { default: ['#00f0ff'], sparkle: ['#fff2a8', '#fff'], fire: ['#ff7
 const END_ICON = { default: '·', snowpoof: '☁', shatter: '🧊', ashes: '🔥', baubles: '🔴', fireworks: '🎆', giftburst: '🎁', snowstorm: '🌨', lightshow: '💡' };
 const xmCoinsLeft = () => XM.data ? XM.data.coins : 0;
 async function openXmas(tab) {
+  if (!xmasActive()) return;
   XM.tab = tab || XM.tab; ensureOverlay('xmas-menu'); levelDetailReturnTo = 'main-menu'; toggleMenu('xmas-menu');
   const host = document.getElementById('xmas-menu');
   if (!getAuthUser()) { host.innerHTML = '<div class="xm-wrap"><div class="xm-bar"><b>🎄 Locker</b><button class="off-btn" onclick="toggleMenu(\'main-menu\')">✕ Close</button></div><div class="empty">Log in to use the Locker, the shop and the advent calendar.<br><button class="btn" onclick="toggleMenu(\'main-menu\');document.getElementById(\'profile-btn\')&&document.getElementById(\'profile-btn\').click()">Log in</button></div></div>'; return; }
