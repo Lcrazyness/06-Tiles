@@ -6,7 +6,7 @@ const leavesOn = () => { try { return localStorage.getItem('et_leaves') !== '0';
 function setLeaves(on) { try { localStorage.setItem('et_leaves', on ? '1' : '0'); } catch (e) {} renderEventBanner(); leavesTick(true); }
 
 const XM_FALLBACK = { active: Date.now() >= Date.UTC(2026, 10, 30, 22, 30) && Date.now() < Date.UTC(2027, 0, 6, 8), start: Date.UTC(2026, 10, 30, 22, 30), endsAt: Date.UTC(2027, 0, 6, 8), adventDay: 0 };
-const xmasActive = () => !!(EVENT_INFO && EVENT_INFO.xmas && EVENT_INFO.xmas.active);
+const xmasActive = () => !!(EVENT_INFO && EVENT_INFO.xmas && EVENT_INFO.xmas.active) || (typeof isAdminUser === 'function' && isAdminUser() && Date.now() < Date.UTC(2027, 0, 6, 8));   // admins see Christmas early
 function applyEvent(ev) {
   EVENT_INFO = ev || TG_FALLBACK;
   if (!EVENT_INFO.xmas) EVENT_INFO = Object.assign({}, EVENT_INFO, { xmas: XM_FALLBACK });
