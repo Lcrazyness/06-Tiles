@@ -26,13 +26,15 @@ const TRIG_DEFS = {
   laneflip: { icon: '⇅', label: 'Flip board', tip: 'Turn the board upside down (tiles rise from the bottom)', def: { on: 1, axis: 'v' } },
   speed: { icon: '⏩', label: 'Speed', tip: 'Change tile speed', def: { target: 25, transDuration: 0.5 } },
   hitbox: { icon: '▭', label: 'Hitbox', tip: 'Per-lane input boxes', def: { zoneOn: 1, z0t: 400, z0h: 140, z1t: 400, z1h: 140, z2t: 400, z2h: 140, z3t: 400, z3h: 140 } },
+  weather: { icon: '❄', label: 'Weather', tip: 'Snow, leaves, embers... falling over the board', def: { kind: 'snow', on: 1, density: 40, speed: 1, wind: 0, color: '#ffffff' } },
+  bezel: { icon: '📱', label: 'Phone frame', tip: 'Decorate the sides of the phone frame (lights, candy stripes, neon...)', def: { on: 1, style: 'lights', c1: '#ff3b4e', c2: '#ffd76a', width: 16, radius: 26, glow: 12, notch: 1, buttons: 1, speed: 1 } },
   sfx: { icon: '🔊', label: 'Audio', tip: 'Play a sound', def: { src: '', vol: 1, rate: 1 } },
   // older levels: still play, still editable
   tile_style: { icon: '▦', label: 'Tile colors (old)', def: { c1: '#00f0ff', c2: '#0055ff', alpha: 1 }, hidden: true },
   tilemove: { icon: '⇆', label: 'Tile sway (old)', def: {}, hidden: true }, tilehide: { icon: '◌', label: 'Tile hide (old)', def: {}, hidden: true },
   image: { icon: '🖼', label: 'Image (old)', def: {}, hidden: true }, extra_image: { icon: '🖼', label: 'Image (old)', def: {}, hidden: true }, video: { icon: '🎬', label: 'Video', def: { url: '', layer: 0, alpha: 0.6, duration: 5, loop: 1 }, hidden: true }
 };
-const TRIG_COLORS = { move: '#37b6ff', rotate: '#9d4edd', scale: '#7cff6b', alpha: '#aaaaaa', color: '#ff2e88', toggle: '#ffc93c', pulse: '#ff2e88', shake: '#ff8a3d', zoom: '#00f0ff', laneflip: '#ff5f5f', random: '#c77dff', speed: '#ffc93c', hitbox: '#00f0ff', sfx: '#37b6ff' };
+const TRIG_COLORS = { weather: '#9fe8ff', bezel: '#ffd76a', move: '#37b6ff', rotate: '#9d4edd', scale: '#7cff6b', alpha: '#aaaaaa', color: '#ff2e88', toggle: '#ffc93c', pulse: '#ff2e88', shake: '#ff8a3d', zoom: '#00f0ff', laneflip: '#ff5f5f', random: '#c77dff', speed: '#ffc93c', hitbox: '#00f0ff', sfx: '#37b6ff' };
 
 let edMode = 'tiles', edTool = 'place';
 let edSelTiles = new Set(), edSelObjs = new Set();
@@ -660,6 +662,8 @@ function trigFields(fx) {
     case 'tilefreeze': num('Freeze for (s)', 'duration', { step: 0.1, min: 0.1, max: 30, def: 2, hint: 'Tiles already on screen hover, and tiles that have not appeared yet wait. Every tile after this lands this much later than its time on the timeline. To land a tile on a beat at music time X after the freeze, place it at X minus the freeze time. (Easiest: make this the last part of the level.)' }); break;
     case 'laneflip': if (!fx.axis) fx.axis = 'h'; sel('Flip', 'on', [{ v: 1, l: 'On' }, { v: 0, l: 'Off' }]); sel('Direction', 'axis', [{ v: 'v', l: 'Upside down' }, { v: 'h', l: 'Left-right' }], { str: true }); break;
     case 'speed': num('Target speed', 'target', { step: 1, min: 5, max: 60, hint: 'Normal = 18. 0.5× = 10 · 1.5× = 26 · 2× = 34' }); num('Transition (s, 0 = instant)', 'transDuration', { step: 0.05, min: 0 }); break;
+    case 'weather': sel('Weather', 'on', [{ v: 1, l: 'On' }, { v: 0, l: 'Off' }]); sel('Kind', 'kind', [{ v: 'snow', l: '❄ Snow' }, { v: 'leaves', l: '🍂 Leaves' }, { v: 'embers', l: '🔥 Embers (rise)' }, { v: 'petals', l: '🌸 Petals' }, { v: 'confetti', l: '🎉 Confetti' }, { v: 'rain', l: '🌧 Rain' }], { str: true }); num('How much (1-100)', 'density', { step: 5, min: 1, max: 100, def: 40 }); num('Speed (×)', 'speed', { step: 0.1, min: 0.2, max: 4, def: 1 }); num('Wind (-3 to 3)', 'wind', { step: 0.2, min: -3, max: 3, def: 0 }); if (fx.kind === 'snow' || fx.kind === 'rain' || fx.kind === 'confetti' || fx.kind === 'petals') col('Colour', 'color'); break;
+    case 'bezel': sel('Phone frame', 'on', [{ v: 1, l: 'On' }, { v: 0, l: 'Off (plain)' }]); sel('Style', 'style', [{ v: 'lights', l: '💡 Christmas lights' }, { v: 'candy', l: '🍬 Candy stripes' }, { v: 'neon', l: '✨ Neon glow' }, { v: 'rainbow', l: '🌈 Rainbow' }, { v: 'gradient', l: 'Gradient' }, { v: 'chrome', l: 'Chrome' }, { v: 'solid', l: 'Solid colour' }], { str: true }); col('Colour 1', 'c1'); col('Colour 2', 'c2'); num('Side thickness (px)', 'width', { step: 2, min: 4, max: 40, def: 16 }); num('Corner roundness', 'radius', { step: 2, min: 0, max: 60, def: 26 }); num('Glow', 'glow', { step: 2, min: 0, max: 40, def: 12 }); sel('Camera notch', 'notch', [{ v: 1, l: 'Show' }, { v: 0, l: 'Hide' }]); sel('Side buttons', 'buttons', [{ v: 1, l: 'Show' }, { v: 0, l: 'Hide' }]); num('Animation speed (×)', 'speed', { step: 0.25, min: 0, max: 4, def: 1 }); break;
     case 'hitbox': sel('Hitboxes', 'zoneOn', [{ v: 1, l: 'On (drag the boxes)' }, { v: 0, l: 'Off (tap anywhere)' }]); break;
     case 'sfx': num('Volume (0-1)', 'vol', { step: 0.05, min: 0, max: 1, def: 1 }); num('Pitch / speed (×)', 'rate', { step: 0.05, min: 0.25, max: 4, def: 1 }); break;
     case 'tile_style': col('Color 1', 'c1'); col('Color 2', 'c2'); num('Alpha', 'alpha', { step: 0.05, min: 0, max: 1 }); break;
