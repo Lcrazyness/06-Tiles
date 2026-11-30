@@ -14,6 +14,7 @@ function saveAuthSession(token, user) {
   localStorage.setItem(CURRENT_PROFILE_KEY, currentProfile);
   cosmeticTile = (user.cosmetics && user.cosmetics.tile) || 'default';
   cosmeticFx = (user.cosmetics && user.cosmetics.fx) || 'default';
+  if (typeof applyMenuTheme === 'function') applyMenuTheme(user);
   refreshProfileButton();
   updateAdminButton(user);
   if (typeof restoreLostLevels === 'function') setTimeout(() => restoreLostLevels(false), 2500);
@@ -325,15 +326,20 @@ const ACH_INFO = {
   notes_1k: ['1,000 Notes', 'Hit 1,000 notes'], notes_10k: ['10,000 Notes', 'Hit 10,000 notes'], win_1: ['First Blood', 'Win a battle'], win_10: ['Duelist', 'Win 10 battles'],
   creator_1: ['Creator', 'Have a level rated'], list_1: ['On the List', 'Beat a List level'], stars_25: ['25 Stars', 'Earn 25 stars'], stars_100: ['100 Stars', 'Earn 100 stars'],
   ep_500: ['500 EP', 'Earn 500 Extreme Points'], level_10: ['Level 10', 'Reach player level 10'], elo_1200: ['Rated 1200', 'Reach 1200 battle rating'],
+  xm_first: ['First Door', 'Open an advent calendar door (Christmas event)'], xm_advent15: ['Halfway to Christmas', 'Open 15 advent doors'], xm_advent30: ['Advent Complete', 'Open all 30 advent doors'], xm_complete: ['Christmas Spirit', 'Collect 85% of the Christmas items'],
   tg_feast: ['Feast Starter', 'Beat a Thanksgiving level (event)'], tg_banquet: ['Full Banquet', 'Beat every Thanksgiving level (event)'], tg_thankful: ['Thankful', 'Play on 3 different days during Thanksgiving'], tg_gratitude: ['Gratitude', 'Beat a level without losing a heart (Thanksgiving)']
 };
 const COSMETIC_INFO = {
-  tile: { default: ['Classic', ''], ice: ['Ice', '5 stars'], gold: ['Gold', '25 stars'], neon: ['Neon', '100 Extreme Points'], royal: ['Royal', 'Have a level rated'] },
-  fx: { default: ['Cyan', ''], sparkle: ['Sparkle', '10 stars'], fire: ['Fire', '250 Extreme Points'], confetti: ['Confetti', '5 battle wins'] },
-  frame: { none: ['None', ''], bronze: ['Bronze', 'Level 5'], silver: ['Silver', 'Level 15'], gold: ['Gold', 'Level 30'], creator: ['Creator', 'Have a level rated'], list: ['List', 'Beat a List level'], harvest: ['Harvest', 'Play 3 days of the Thanksgiving event'] },
-  buddy: { none: ['Nothing', ''], turkey: ['Turkey 🦃', 'Beat every Thanksgiving level'] }
+  tile: { default: ['Classic', ''], ice: ['Ice', '5 stars'], gold: ['Gold', '25 stars'], neon: ['Neon', '100 Extreme Points'], royal: ['Royal', 'Have a level rated'], candycane: ['Candy Cane', 'Shop · 120 coins'], snowflake: ['Snowflake', 'Shop · 180 coins'], ornament: ['Ornament', 'Advent door 5'], holly: ['Holly Berry', 'Advent door 17'] },
+  fx: { default: ['Cyan', ''], sparkle: ['Sparkle', '10 stars'], fire: ['Fire', '250 Extreme Points'], confetti: ['Confetti', '5 battle wins'], flurry: ['Flurry', 'Shop · 100 coins'], mistletoe: ['Mistletoe', 'Advent door 11'], stardust: ['Stardust', 'Shop · 160 coins'] },
+  frame: { none: ['None', ''], bronze: ['Bronze', 'Level 5'], silver: ['Silver', 'Level 15'], gold: ['Gold', 'Level 30'], creator: ['Creator', 'Have a level rated'], list: ['List', 'Beat a List level'], harvest: ['Harvest', 'Play 3 days of the Thanksgiving event'], garland: ['Twinkle Garland', 'Advent door 3'], frostbite: ['Frostbite Ring', 'Shop · 200 coins'], inferno: ['Inferno Flames', 'Shop · 300 coins'], northern: ['Northern Lights', 'Shop · 350 coins'], starlit: ['Starlit Halo', 'Advent door 19'], yuletide: ['Yuletide Crown ✨', 'Collect 85% of the Christmas items'] },
+  buddy: { none: ['Nothing', ''], turkey: ['Turkey 🦃', 'Beat every Thanksgiving level'], snowman: ['Snowman ⛄', 'Advent door 7'], tree: ['Little Tree 🎄', 'Shop · 220 coins'], reindeer: ['Reindeer 🦌', 'Advent door 14'], elf: ['Elf 🧝', 'Shop · 140 coins'], gingerbread: ['Gingerbread 🍪', 'Advent door 26'] }
+  ,
+  theme: { default: ['Classic', ''], frost: ['Frostbite Menu', 'Shop · 150 coins'], candy: ['Candy Cane Menu', 'Shop · 200 coins'], cabin: ['Cozy Cabin Menu', 'Advent door 8'], aurora: ['Aurora Menu', 'Advent door 22'] },
+  death: { default: ['Classic', ''], snowpoof: ['Snow Poof', 'Shop · 100 coins'], shatter: ['Ice Shatter', 'Shop · 150 coins'], ashes: ['Ember Ashes', 'Advent door 10'], baubles: ['Bauble Pop', 'Advent door 20'] },
+  win: { default: ['Classic', ''], fireworks: ['Midnight Fireworks', 'Shop · 200 coins'], giftburst: ['Gift Burst', 'Shop · 120 coins'], snowstorm: ['Snowstorm', 'Advent door 13'], lightshow: ['Light Show', 'Advent door 28'] }
 };
-const COSMETIC_TITLES = { tile: 'TILE', fx: 'FX', frame: 'FRAME', buddy: 'SIDE BUDDY' };
+const COSMETIC_TITLES = { tile: 'TILE', fx: 'FX', frame: 'FRAME', buddy: 'SIDE BUDDY', theme: 'MENU THEME', death: 'DEATH FX', win: 'WIN FX' };
 // the side buddy (turkey, ...) shown next to a profile picture: the server sends `buddy` for every player
 const buddyClass = u => (u && u.buddy && u.buddy !== 'none') ? ' buddy buddy-' + u.buddy : '';
 const frameClass = u => 'frame-' + ((u && ((u.cosmetics && u.cosmetics.frame) || u.frame)) || 'none') + buddyClass(u);
@@ -356,7 +362,7 @@ function cosmeticsHtml(u) {
     const ok = u.unlocked[kind].includes(id), on = (u.cosmetics || {})[kind] === id;
     return `<button class="cos ${on ? 'on' : ''}" ${ok ? '' : 'disabled'} onclick="equipCosmetic('${kind}','${id}')" title="${ok ? '' : 'Unlock: ' + escapeHtml(COSMETIC_INFO[kind][id][1])}">${escapeHtml(COSMETIC_INFO[kind][id][0])}${ok ? '' : ' 🔒'}</button>`;
   }).join('') + '</div>';
-  return '<div class="panel"><div class="section-title">COSMETICS</div>' + row('tile') + row('fx') + row('frame') + row('buddy') + '</div>';
+  return '<div class="panel"><div class="section-title">COSMETICS</div>' + row('tile') + row('fx') + row('frame') + row('buddy') + '<button class="btn btn-ghost" style="margin-top:8px;width:100%" onclick="closeAccountToLocker()">🔒 Open the Locker (themes, death & win FX, shop)</button></div>';
 }
 async function equipCosmetic(kind, id) {
   const u = getAuthUser(); if (!u) return;
