@@ -55,6 +55,7 @@ let dLane = {};   // tile index -> lane chosen by a gameplay Randomize trigger
 function gs(g) { return dGS[g] || (dGS[g] = { dx: 0, dy: 0, rot: 0, sc: 1, a: 1, vis: 1, col: null, colFrom: null, cp: 1 }); }
 
 function decorReset(effects) {
+  if (typeof lvlFxReset === 'function') lvlFxReset();
   dLane = {}; dGS = {}; dTween = []; dCam = { shakeT0: 0, shakeDur: 0, shakeStr: 0, zoom: 1 }; dBg = null;
   const fl = (effects || []).filter(e => e.type === 'laneflip').map(e => ({ time: Number(e.time) || 0, on: Number(e.on) !== 0, v: e.axis === 'v' })).sort((a, b) => a.time - b.time);
   dFlips = fl.filter(f => !f.v); dFlipsV = fl.filter(f => f.v);
@@ -787,11 +788,14 @@ function particleColor() {
   switch (lockCosmetics ? 'default' : cosmeticFx) {
     case 'sparkle': return Math.random() < 0.5 ? '#fff2a8' : '#ffffff';
     case 'fire': return ['#ff7a18', '#ffd23f', '#ff3d00'][Math.floor(Math.random() * 3)];
+    case 'flurry': return ['#ffffff', '#cfeaff', '#9fd8ff'][Math.floor(Math.random() * 3)];
+    case 'mistletoe': return ['#2fbf71', '#e63950', '#ffffff'][Math.floor(Math.random() * 3)];
+    case 'stardust': return ['#ffd76a', '#fff6c8', '#c9a8ff'][Math.floor(Math.random() * 3)];
     case 'confetti': return ['#ff4f81', '#4fd1ff', '#ffd23f', '#7cff6b', '#b36bff'][Math.floor(Math.random() * 5)];
     default: return hitLineColor();
   }
 }
-const TILE_COSMETIC_COLORS = { ice: '#7fdcff', gold: '#ffcf40', neon: '#39ff88', royal: '#9b5cff' };
+const TILE_COSMETIC_COLORS = { ice: '#7fdcff', gold: '#ffcf40', neon: '#39ff88', royal: '#9b5cff', candycane: '#ff3b4e', snowflake: '#cfeaff', ornament: '#d4a017', holly: '#1f8f4e' };
 function tileFill() {
   if (!lockCosmetics && currentTileStyle.c1 === '#000000' && TILE_COSMETIC_COLORS[cosmeticTile]) return TILE_COSMETIC_COLORS[cosmeticTile];
   return currentTileStyle.c1;
@@ -1003,6 +1007,7 @@ function updateCustomLevel(dtSec) {
 
 function showCompletionScreen() {
   showGameHud(false);
+  if (typeof playEndFx === 'function' && !isPlaytesting) playEndFx('win');
   const lost = maxLives - currentLives;
   const stars = lost === 0 ? 3 : lost <= Math.ceil(maxLives / 2) ? 2 : 1;
   document.getElementById('death-title').innerText = 'COMPLETED';
@@ -1442,6 +1447,7 @@ function die(reason) {
 
   finishStatsGame(false);
   showGameHud(false);
+  if (typeof playEndFx === 'function' && !isPlaytesting) playEndFx('death');
   document.getElementById('death-title').innerText = reason || 'FAILED';
   document.getElementById('death-title').classList.remove('good');
   document.getElementById('death-stars').innerHTML = '';
