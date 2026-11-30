@@ -15,6 +15,7 @@ function saveAuthSession(token, user) {
   cosmeticTile = (user.cosmetics && user.cosmetics.tile) || 'default';
   cosmeticFx = (user.cosmetics && user.cosmetics.fx) || 'default';
   if (typeof applyMenuTheme === 'function') applyMenuTheme(user);
+  if (typeof applyEvent === 'function' && typeof EVENT_INFO !== 'undefined' && EVENT_INFO) setTimeout(() => applyEvent(EVENT_INFO), 0);
   refreshProfileButton();
   updateAdminButton(user);
   if (typeof restoreLostLevels === 'function') setTimeout(() => restoreLostLevels(false), 2500);
