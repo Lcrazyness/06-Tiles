@@ -363,7 +363,7 @@ function cosmeticsHtml(u) {
     const ok = u.unlocked[kind].includes(id), on = (u.cosmetics || {})[kind] === id;
     return `<button class="cos ${on ? 'on' : ''}" ${ok ? '' : 'disabled'} onclick="equipCosmetic('${kind}','${id}')" title="${ok ? '' : 'Unlock: ' + escapeHtml(COSMETIC_INFO[kind][id][1])}">${escapeHtml(COSMETIC_INFO[kind][id][0])}${ok ? '' : ' 🔒'}</button>`;
   }).join('') + '</div>';
-  return '<div class="panel"><div class="section-title">COSMETICS</div>' + row('tile') + row('fx') + row('frame') + row('buddy') + '<button class="btn btn-ghost" style="margin-top:8px;width:100%" onclick="closeAccountToLocker()">🔒 Open the Locker (themes, death & win FX, shop)</button></div>';
+  return '<div class="panel"><div class="section-title">COSMETICS</div>' + row('tile') + row('fx') + row('frame') + row('buddy') + ((typeof xmasActive === 'function' && xmasActive()) ? '<button class="btn btn-ghost" style="margin-top:8px;width:100%" onclick="closeAccountToLocker()">🔒 Open the Locker (themes, death & win FX, shop)</button>' : '') + '</div>';
 }
 async function equipCosmetic(kind, id) {
   const u = getAuthUser(); if (!u) return;
