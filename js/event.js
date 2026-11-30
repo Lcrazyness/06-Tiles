@@ -1,19 +1,36 @@
 // event.js - THANKSGIVING EVENT (client side): autumn theme, falling leaves, main-menu banner. Pure CSS/canvas, no downloads.
 // The server decides the real dates (settings.event); if it can't be reached the same dates are used here so the look still switches on.
 let EVENT_INFO = null;
-const TG_FALLBACK = { active: Date.now() >= Date.UTC(2026, 10, 20, 8) && Date.now() < Date.UTC(2026, 11, 5, 8), endsAt: Date.UTC(2026, 11, 5, 8), doubleRp: Date.now() >= Date.UTC(2026, 10, 27, 8) && Date.now() < Date.UTC(2026, 10, 30, 8), doubleEndsAt: Date.UTC(2026, 10, 30, 8) };
+const TG_FALLBACK = { active: Date.now() >= Date.UTC(2026, 10, 20, 8) && Date.now() < Date.UTC(2026, 10, 30, 22, 30), endsAt: Date.UTC(2026, 10, 30, 22, 30), doubleRp: Date.now() >= Date.UTC(2026, 10, 27, 8) && Date.now() < Date.UTC(2026, 10, 30, 8), doubleEndsAt: Date.UTC(2026, 10, 30, 8) };
 const leavesOn = () => { try { return localStorage.getItem('et_leaves') !== '0'; } catch (e) { return true; } };
 function setLeaves(on) { try { localStorage.setItem('et_leaves', on ? '1' : '0'); } catch (e) {} renderEventBanner(); leavesTick(true); }
 
+const XM_FALLBACK = { active: Date.now() >= Date.UTC(2026, 10, 30, 22, 30) && Date.now() < Date.UTC(2027, 0, 6, 8), start: Date.UTC(2026, 10, 30, 22, 30), endsAt: Date.UTC(2027, 0, 6, 8), adventDay: 0 };
+const xmasActive = () => !!(EVENT_INFO && EVENT_INFO.xmas && EVENT_INFO.xmas.active);
 function applyEvent(ev) {
   EVENT_INFO = ev || TG_FALLBACK;
+  if (!EVENT_INFO.xmas) EVENT_INFO = Object.assign({}, EVENT_INFO, { xmas: XM_FALLBACK });
+  if (xmasActive()) EVENT_INFO = Object.assign({}, EVENT_INFO, { active: false });   // Christmas replaces Thanksgiving
   document.body.classList.toggle('tg-theme', !!EVENT_INFO.active);
-  renderEventBanner(); leavesStart();
+  document.body.classList.toggle('xm-theme', xmasActive());
+  try { applyMenuTheme(getAuthUser()); } catch (e) {}
+  const xb = document.getElementById('xmas-btn'); if (xb) xb.classList.toggle('hidden', !xmasActive());
+  renderEventBanner(); leavesStart(); lightsStart();
 }
 function eventLeft(ts) { const m = Math.max(0, Math.round((ts - Date.now()) / 60000)); return m >= 1440 ? Math.ceil(m / 1440) + ' days' : m >= 60 ? Math.round(m / 60) + ' hours' : m + ' min'; }
 function renderEventBanner() {
   const col = document.querySelector('#main-menu .home-col'); if (!col) return;
   let el = document.getElementById('event-banner');
+  if (xmasActive()) {
+    if (!el) { el = document.createElement('div'); el.id = 'event-banner'; const logo = col.querySelector('.logo'); logo ? logo.after(el) : col.prepend(el); }
+    const d = EVENT_INFO.xmas.adventDay;
+    el.className = 'xm-banner';
+    el.innerHTML = `<div class="tg-title">🎄 CHRISTMAS UPDATE <small>ends in ${eventLeft(EVENT_INFO.xmas.endsAt)}</small></div>
+      <ul><li>🎁 Advent calendar: ${d >= 1 && d <= 30 ? 'door <b>' + d + '</b> is open today' : d > 30 ? 'finished' : 'opens December 1st'}</li><li>🛍 Spend coins in the <b>shop</b> · 🔒 organise it all in the <b>locker</b></li><li>👑 Collect 85% for the animated <b>Yuletide Crown</b></li></ul>
+      <button class="tg-leaf-btn" onclick="openXmas('advent')">🎁 Open the Christmas hub</button> <button class="tg-leaf-btn" onclick="setLeaves(${leavesOn() ? 'false' : 'true'})">❄ Falling snow: ${leavesOn() ? 'on' : 'off'}</button>`;
+    return;
+  }
+  if (el) el.className = '';
   if (!EVENT_INFO || !EVENT_INFO.active) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'event-banner'; const logo = col.querySelector('.logo'); logo ? logo.after(el) : col.prepend(el); }
   el.innerHTML = `<div class="tg-title">🦃 THANKSGIVING EVENT <small>ends in ${eventLeft(EVENT_INFO.endsAt)}</small></div>
@@ -32,7 +49,7 @@ function tgIcon(level) {
 let leaves = [], leafCv = null, leafCx = null, leafLast = 0, leafRaf = 0;
 const LEAF_COLORS = ['#e8742a', '#d4492b', '#f0a830', '#b5532a', '#c98a2b', '#8f3b1b'];
 function leavesStart() {
-  if (!EVENT_INFO || !EVENT_INFO.active) { if (leafCv) { leafCv.remove(); leafCv = null; } cancelAnimationFrame(leafRaf); leafRaf = 0; return; }
+  if (!EVENT_INFO || !(EVENT_INFO.active || xmasActive())) { if (leafCv) { leafCv.remove(); leafCv = null; } cancelAnimationFrame(leafRaf); leafRaf = 0; return; }
   if (!leafCv) { leafCv = document.createElement('canvas'); leafCv.id = 'leaf-canvas'; document.body.appendChild(leafCv); leafCx = leafCv.getContext('2d'); window.addEventListener('resize', leafSize); leafSize(); }
   if (!leafRaf) leafRaf = requestAnimationFrame(leafLoop);
 }
@@ -47,6 +64,19 @@ function leafLoop(t) {
   const inPlay = (typeof gameActive !== 'undefined' && gameActive) || (typeof inEditor !== 'undefined' && inEditor);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (document.hidden || !leavesOn() || calm) { if (leaves.length) { leaves = []; leafCx.clearRect(0, 0, leafCv.width, leafCv.height); } return; }
+  if (xmasActive()) {   // Christmas: snow in the MENUS only (levels get snow only if their creator adds a Weather effect)
+    leafCv.style.zIndex = 90;
+    if (inPlay) { if (leaves.length) { leaves = []; leafCx.clearRect(0, 0, leafCv.width, leafCv.height); } return; }
+    while (leaves.length < 70) leaves.push({ x: Math.random() * innerWidth, y: leaves.length ? Math.random() * innerHeight : -10, r: 1.4 + Math.random() * 3.2, vy: 28 + Math.random() * 42, sw: Math.random() * 6.28, dr: 10 + Math.random() * 22 });
+    if (leaves.length > 70) leaves.length = 70;
+    leafCx.clearRect(0, 0, leafCv.width, leafCv.height); leafCx.fillStyle = '#fff'; leafCx.globalAlpha = 0.85;
+    for (const f of leaves) {
+      f.y += f.vy * dt; f.sw += dt * 1.3; f.x += Math.sin(f.sw) * f.dr * dt;
+      if (f.y > innerHeight + 8) { f.y = -8; f.x = Math.random() * innerWidth; }
+      leafCx.beginPath(); leafCx.arc(f.x, f.y, f.r, 0, 6.2832); leafCx.fill();
+    }
+    return;
+  }
   leafCv.style.zIndex = inPlay ? 7 : 90;                 // behind the game canvas while playing, over the menu background otherwise
   const want = inPlay ? 10 : 28;
   while (leaves.length < want) leaves.push(leafNew(leaves.length > 0));
@@ -61,5 +91,227 @@ function leafLoop(t) {
     leafCx.strokeStyle = 'rgba(60,20,5,.55)'; leafCx.lineWidth = 1; leafCx.beginPath(); leafCx.moveTo(0, -l.s * 0.8); leafCx.lineTo(0, l.s); leafCx.stroke();
     leafCx.restore();
   }
+}
+
+
+// ============================================================================
+// CHRISTMAS UPDATE (client): string lights, menu themes, Locker / Shop / Advent calendar, weather + phone-frame
+// level effects, death & win effects. All drawn with CSS/canvas - nothing is downloaded.
+// ============================================================================
+let lightsEl = null;
+function lightsStart() {
+  if (!xmasActive()) { if (lightsEl) { lightsEl.remove(); lightsEl = null; } return; }
+  if (!lightsEl) { lightsEl = document.createElement('div'); lightsEl.id = 'xm-lights'; document.body.appendChild(lightsEl); window.addEventListener('resize', lightsBuild); }
+  lightsBuild();
+}
+function lightsBuild() {
+  if (!lightsEl) return;
+  const W = innerWidth, seg = 110, cols = ['#ff3b4e', '#ffd76a', '#37d67a', '#4aa8ff', '#ff8ad8'];
+  let path = 'M0,3', bulbs = '', n = 0;
+  for (let x = 0; x < W + seg; x += seg) {
+    path += ` Q${x + seg / 2},${3 + 34} ${x + seg},3`;
+    for (let k = 1; k <= 3; k++) { const t = k / 4, bx = x + seg * t, by = 3 + 36 * t * (1 - t) * 1; bulbs += `<g class="xl l${n % 4}" style="color:${cols[n % 5]}"><rect x="${bx - 2}" y="${by - 1}" width="4" height="5" fill="#222"/><ellipse cx="${bx}" cy="${by + 9}" rx="4.5" ry="6.5" fill="currentColor"/></g>`; n++; }
+  }
+  lightsEl.innerHTML = `<svg width="${W}" height="40" viewBox="0 0 ${W} 40"><path d="${path}" fill="none" stroke="#1b1b1b" stroke-width="2"/>${bulbs}</svg>`;
+}
+setInterval(() => { if (!lightsEl) return; const inPlay = (typeof gameActive !== 'undefined' && gameActive) || (typeof inEditor !== 'undefined' && inEditor); lightsEl.style.display = inPlay ? 'none' : ''; }, 500);
+
+// ---- menu themes (a Locker item): body class mt-<id> ----
+function applyMenuTheme(u) {
+  const id = (u && u.cosmetics && u.cosmetics.theme) || 'default';
+  [...document.body.classList].filter(c => c.startsWith('mt-')).forEach(c => document.body.classList.remove(c));
+  if (id !== 'default') document.body.classList.add('mt-' + id);
+}
+function closeAccountToLocker() { try { toggleMenu(null); } catch (e) {} openXmas('locker'); }
+
+// ---- Locker / Shop / Advent hub ----
+const XM = { tab: 'advent', kind: 'theme', data: null, busy: false };
+const LOCKER_KINDS = [['theme', '🎨 Menu themes'], ['tile', '▦ Tiles'], ['fx', '✨ Hit FX'], ['frame', '🖼 Frames'], ['buddy', '🐾 Buddies'], ['death', '💀 Death FX'], ['win', '🏆 Win FX']];
+const THEME_SW = { default: 'linear-gradient(135deg,#2b0f6b,#4a1fa8)', frost: 'linear-gradient(135deg,#0b2a4a,#4fb6e8)', candy: 'linear-gradient(135deg,#8c1230,#ff8aa0)', cabin: 'linear-gradient(135deg,#3b2312,#b9772f)', aurora: 'linear-gradient(135deg,#0a2a3a,#2fe6a8 55%,#8a5cff)' };
+const TILE_SW = { default: '#111', ice: '#7fdcff', gold: '#ffcf40', neon: '#39ff88', royal: '#9b5cff', candycane: 'repeating-linear-gradient(45deg,#ff3b4e 0 6px,#fff 6px 12px)', snowflake: '#cfeaff', ornament: 'radial-gradient(circle at 35% 30%,#fff3,#d4a017 45%,#7a5a00)', holly: 'linear-gradient(135deg,#1f8f4e,#e63950)' };
+const FX_SW = { default: ['#00f0ff'], sparkle: ['#fff2a8', '#fff'], fire: ['#ff7a18', '#ffd23f', '#ff3d00'], confetti: ['#ff4f81', '#4fd1ff', '#ffd23f', '#7cff6b'], flurry: ['#fff', '#cfeaff', '#9fd8ff'], mistletoe: ['#2fbf71', '#e63950', '#fff'], stardust: ['#ffd76a', '#fff6c8', '#c9a8ff'] };
+const END_ICON = { default: '·', snowpoof: '☁', shatter: '🧊', ashes: '🔥', baubles: '🔴', fireworks: '🎆', giftburst: '🎁', snowstorm: '🌨', lightshow: '💡' };
+const xmCoinsLeft = () => XM.data ? XM.data.coins : 0;
+async function openXmas(tab) {
+  XM.tab = tab || XM.tab; ensureOverlay('xmas-menu'); levelDetailReturnTo = 'main-menu'; toggleMenu('xmas-menu');
+  const host = document.getElementById('xmas-menu');
+  if (!getAuthUser()) { host.innerHTML = '<div class="xm-wrap"><div class="xm-bar"><b>🎄 Locker</b><button class="off-btn" onclick="toggleMenu(\'main-menu\')">✕ Close</button></div><div class="empty">Log in to use the Locker, the shop and the advent calendar.<br><button class="btn" onclick="toggleMenu(\'main-menu\');document.getElementById(\'profile-btn\')&&document.getElementById(\'profile-btn\').click()">Log in</button></div></div>'; return; }
+  if (typeof OFFLINE_MODE !== 'undefined' && OFFLINE_MODE) { host.innerHTML = '<div class="xm-wrap"><div class="empty">The Locker needs the internet.</div></div>'; return; }
+  host.innerHTML = '<div class="xm-wrap"><div class="empty">Loading…</div></div>';
+  try { XM.data = await apiRequest('/api/xmas/state', { auth: true }); renderXmas(); }
+  catch (e) { host.innerHTML = '<div class="xm-wrap"><div class="xm-bar"><b>🎄 Locker</b><button class="off-btn" onclick="toggleMenu(\'main-menu\')">✕ Close</button></div><div class="empty">Could not load: ' + esc2(e.message) + '</div></div>'; }
+}
+function xmAvatar(frame, buddy) {
+  const u = getAuthUser() || {}; const ini = esc2((u.username || '?')[0].toUpperCase());
+  return `<span class="avatar big lk-av ${frame ? 'frame-' + frame : ''}${buddy ? ' buddy buddy-' + buddy : ''}">${u.profileIcon ? '<img src="' + esc2(mediaUrl ? mediaUrl(u.profileIcon) : u.profileIcon) + '" alt="">' : ini}</span>`;
+}
+function renderXmas() {
+  const host = document.getElementById('xmas-menu'), d = XM.data, u = getAuthUser() || {}; if (!host || !d) return;
+  const pct = Math.min(100, Math.round(d.have / d.need * 100)), got = d.reward.owned;
+  const tabs = [['advent', '🎁 Advent'], ['shop', '🛍 Shop'], ['locker', '🔒 Locker']].map(t => `<button class="${XM.tab === t[0] ? 'on' : ''}" onclick="XM.tab='${t[0]}';renderXmas()">${t[1]}</button>`).join('');
+  const head = `<div class="xm-bar"><b>🎄 ${XM.tab === 'locker' ? 'LOCKER' : 'CHRISTMAS'}</b><span class="xm-coins">🪙 ${d.coins}</span><button class="off-btn" onclick="toggleMenu('main-menu')">✕ Close</button></div>
+    <div class="xm-prog"><div class="xm-prog-top">${xmAvatar('yuletide', '')}<div><b>Yuletide Crown</b> <small>${got ? 'UNLOCKED ✨ equip it in the Locker' : 'animated profile frame · collect ' + d.need + ' of ' + d.total + ' items'}</small>
+      <div class="xp-bar"><i style="width:${got ? 100 : pct}%"></i></div><small>${d.have}/${d.total} items · ${got ? 'Christmas Spirit badge earned' : pct + '% of the way (need 85%)'}</small></div></div></div>
+    <div class="off-tabs xm-tabs">${tabs}</div>`;
+  host.innerHTML = '<div class="xm-wrap">' + head + (XM.tab === 'advent' ? xmAdventHtml(d) : XM.tab === 'shop' ? xmShopHtml(d) : xmLockerHtml(d, u)) + '</div>';
+}
+function xmAdventHtml(d) {
+  const a = d.advent, cl = new Set(a.claimed.map(Number));
+  const note = a.today < 1 ? 'The calendar opens on <b>December 1st</b> (California time).' : a.today > 30 ? 'The advent calendar has ended - thanks for playing!' : `Today is door <b>${a.today}</b>. Missed a door? You can still open it until December 30th.`;
+  return `<div class="note center">${note}</div><div class="adv-grid">` + a.days.map(r => {
+    const open = cl.has(r.day), can = !open && r.day <= a.today && a.today <= 30, it = r.item ? d.items.find(i => i.key === r.item) : null;
+    const lbl = it ? esc2((COSMETIC_INFO[it.kind] && COSMETIC_INFO[it.kind][it.id] || [it.name])[0]) : '';
+    return `<button class="adv-door ${open ? 'open' : can ? 'can' : 'lock'}" ${can ? `onclick="xmClaim(${r.day})"` : 'disabled'}><i>${r.day}</i><span>${open ? '✓ ' : ''}🪙${r.coins}</span>${it ? '<em>🎁 ' + lbl + '</em>' : ''}</button>`;
+  }).join('') + '</div>';
+}
+function xmShopHtml(d) {
+  const rows = d.items.filter(i => i.price > 0);
+  return `<div class="note center">Earn coins from the advent calendar and by beating levels for the first time (+15 rated, +5 other).</div><div class="lk-grid">` + rows.map(i => {
+    const info = COSMETIC_INFO[i.kind][i.id] || [i.name, ''];
+    return `<div class="lk-card ${i.owned ? 'own' : ''}">${xmPreview(i.kind, i.id)}<b>${esc2(info[0])}</b><small>${esc2((LOCKER_KINDS.find(k => k[0] === i.kind) || [0, i.kind])[1])}</small>${i.owned ? '<button class="btn" disabled>Owned ✓</button>' : `<button class="btn ${d.coins >= i.price ? 'pink' : ''}" ${d.coins >= i.price ? '' : 'disabled'} onclick="xmBuy('${i.key}')">🪙 ${i.price}</button>`}</div>`;
+  }).join('') + '</div>';
+}
+function xmPreview(kind, id) {
+  if (kind === 'theme') return `<span class="lk-sw" style="background:${THEME_SW[id] || '#444'}"></span>`;
+  if (kind === 'tile') return `<span class="lk-sw tile" style="background:${TILE_SW[id] || '#111'}"></span>`;
+  if (kind === 'fx') return `<span class="lk-sw dots">${(FX_SW[id] || ['#fff']).map(c => `<i style="background:${c}"></i>`).join('')}</span>`;
+  if (kind === 'frame') return xmAvatar(id, '');
+  if (kind === 'buddy') return xmAvatar('', id);
+  return `<span class="lk-sw end"><button class="lk-play" onclick="playEndFx('${kind}','${id}',true)">▶</button><i>${END_ICON[id] || '·'}</i></span>`;
+}
+function xmLockerHtml(d, u) {
+  const k = XM.kind, own = new Set((u.unlocked && u.unlocked[k]) || []), eq = (u.cosmetics || {})[k];
+  const chips = LOCKER_KINDS.map(x => `<button class="${k === x[0] ? 'on' : ''}" onclick="XM.kind='${x[0]}';renderXmas()">${x[1]}</button>`).join('');
+  const ids = Object.keys(COSMETIC_INFO[k] || {});
+  if (k === 'frame' && !ids.includes('yuletide')) ids.push('yuletide');
+  const cards = ids.map(id => {
+    const info = COSMETIC_INFO[k][id] || [id, ''], ok = own.has(id), on = eq === id;
+    return `<div class="lk-card ${on ? 'on' : ''} ${ok ? '' : 'locked'}">${xmPreview(k, id)}<b>${esc2(info[0])}</b><small>${ok ? (on ? 'Equipped' : '') : '🔒 ' + esc2(info[1])}</small>${ok ? `<button class="btn ${on ? '' : 'pink'}" ${on ? 'disabled' : ''} onclick="xmEquip('${k}','${id}')">${on ? 'Equipped ✓' : 'Equip'}</button>` : '<button class="btn" disabled>Locked</button>'}</div>`;
+  }).join('');
+  return `<div class="lk-chips">${chips}</div><div class="lk-grid">${cards}</div>`;
+}
+async function xmEquip(kind, id) {
+  const u = getAuthUser(); if (!u || XM.busy) return; XM.busy = true;
+  try { const data = await apiRequest('/api/profile/cosmetics', { method: 'PATCH', auth: true, body: Object.assign({}, u.cosmetics, { [kind]: id }) }); saveAuthSession(getAuthToken(), data.user); applyMenuTheme(data.user); }
+  catch (e) { toast(e.message, 'bad'); } XM.busy = false; renderXmas();
+}
+async function xmBuy(key) {
+  if (XM.busy) return; XM.busy = true;
+  try { const d = await apiRequest('/api/xmas/shop/buy', { method: 'POST', auth: true, body: { item: key } }); XM.data = d; saveAuthSession(getAuthToken(), d.user); toast('Bought! Equip it in the Locker.', 'good'); if (d.completed) toast('👑 You earned the animated Yuletide Crown!', 'good'); }
+  catch (e) { toast(e.message, 'bad'); } XM.busy = false; renderXmas();
+}
+async function xmClaim(day) {
+  if (XM.busy) return; XM.busy = true;
+  try {
+    const d = await apiRequest('/api/xmas/advent/claim', { method: 'POST', auth: true, body: { day } }); XM.data = d; saveAuthSession(getAuthToken(), d.user);
+    const it = d.got.item ? d.items.find(i => i.key === d.got.item) : null;
+    toast('🎁 Door ' + day + ': +' + d.got.coins + ' coins' + (it ? ' and ' + ((COSMETIC_INFO[it.kind][it.id] || [it.name])[0]) + '!' : '!'), 'good');
+    (d.newBadges || []).forEach(b => toast('🏅 Badge: ' + ((ACH_INFO[b] || [b])[0]), 'good'));
+    if (d.completed) toast('👑 You earned the animated Yuletide Crown!', 'good');
+  } catch (e) { toast(e.message, 'bad'); } XM.busy = false; renderXmas();
+}
+
+// ---- level effects: Weather + Phone frame (editor effects) ----
+let bezelPx = 0, bezelEl = null, wxCv = null, wxCx = null, wxRaf = 0, wxLast = 0, wx = null, wxRect = null;
+function lvlFxReset() { wx = null; setBezel(null); if (wxCx) wxCx.clearRect(0, 0, wxCv.width, wxCv.height); }
+function lvlFx(fx) { if (fx.type === 'weather') setWeather(fx); else if (fx.type === 'bezel') setBezel(fx); }
+function setBezel(fx) {
+  if (!fx || Number(fx.on) === 0) { if (bezelEl) { bezelEl.remove(); bezelEl = null; } if (bezelPx) { bezelPx = 0; if (typeof layoutCanvas === 'function') layoutCanvas(); } return; }
+  if (!bezelEl) { bezelEl = document.createElement('div'); bezelEl.id = 'phone-bezel'; document.body.appendChild(bezelEl); }
+  const st = ['lights', 'candy', 'neon', 'rainbow', 'gradient', 'chrome', 'solid'].includes(fx.style) ? fx.style : 'lights';
+  const w = Math.max(4, Math.min(40, Number(fx.width) || 16));
+  bezelEl.className = 'bz-' + st;
+  bezelEl.style.cssText = `--c1:${/^#[0-9a-f]{3,8}$/i.test(fx.c1) ? fx.c1 : '#ff3b4e'};--c2:${/^#[0-9a-f]{3,8}$/i.test(fx.c2) ? fx.c2 : '#ffd76a'};--bw:${w}px;--rad:${Math.max(0, Math.min(60, Number(fx.radius) || 0))}px;--glow:${Math.max(0, Math.min(40, Number(fx.glow) || 0))}px;--spd:${Number(fx.speed) === 0 ? 0 : (2.5 / Math.max(0.1, Math.min(4, Number(fx.speed) || 1))).toFixed(2)}s`;
+  bezelEl.innerHTML = '<u class="bz-ring"></u>' + (Number(fx.notch) !== 0 ? '<b class="bz-notch"></b>' : '') + (Number(fx.buttons) !== 0 ? '<b class="bz-btn b1"></b><b class="bz-btn b2"></b><b class="bz-btn b3"></b>' : '');
+  if (bezelPx !== w) { bezelPx = w; if (typeof layoutCanvas === 'function') layoutCanvas(); } else if (wxRect) placeLevelFx(...wxRect);
+}
+function placeLevelFx(left, y, w, h) {
+  wxRect = [left, y, w, h]; const b = bezelPx || 0;
+  if (bezelEl) { bezelEl.style.left = (left - b) + 'px'; bezelEl.style.top = (y - b) + 'px'; bezelEl.style.width = (w + 2 * b) + 'px'; bezelEl.style.height = (h + 2 * b) + 'px'; }
+  if (wxCv) { wxCv.style.left = left + 'px'; wxCv.style.top = y + 'px'; wxCv.style.width = w + 'px'; wxCv.style.height = h + 'px'; wxCv.width = Math.round(w); wxCv.height = Math.round(h); }
+}
+function setWeather(fx) {
+  if (Number(fx.on) === 0) { wx = null; if (wxCx) wxCx.clearRect(0, 0, wxCv.width, wxCv.height); return; }
+  if (!wxCv) { wxCv = document.createElement('canvas'); wxCv.id = 'lvl-weather'; document.body.appendChild(wxCv); wxCx = wxCv.getContext('2d'); if (wxRect) placeLevelFx(...wxRect); else if (typeof layoutCanvas === 'function') layoutCanvas(); }
+  wx = { kind: fx.kind || 'snow', n: Math.max(1, Math.min(100, Number(fx.density) || 40)), sp: Math.max(0.2, Math.min(4, Number(fx.speed) || 1)), wind: Math.max(-3, Math.min(3, Number(fx.wind) || 0)), col: /^#[0-9a-f]{3,8}$/i.test(fx.color) ? fx.color : '#ffffff', p: [] };
+  if (!wxRaf) wxRaf = requestAnimationFrame(wxLoop);
+}
+function wxNew(top) {
+  const W = wxCv.width, H = wxCv.height, k = wx.kind, r = Math.random;
+  const p = { x: r() * W, y: top ? (k === 'embers' ? H + 10 : -10) : r() * H, s: 1.5 + r() * 3, sw: r() * 6.28, a: r() * 6.28, va: r() * 4 - 2, c: wx.col };
+  if (k === 'leaves') { p.s = 5 + r() * 6; p.c = ['#e8742a', '#d4492b', '#f0a830', '#b5532a'][Math.floor(r() * 4)]; }
+  if (k === 'petals') { p.s = 4 + r() * 4; }
+  if (k === 'embers') { p.s = 1.2 + r() * 2.4; p.c = ['#ff7a18', '#ffd23f', '#ff3d00'][Math.floor(r() * 3)]; }
+  if (k === 'confetti') { p.s = 3 + r() * 4; p.c = ['#ff4f81', '#4fd1ff', '#ffd23f', '#7cff6b', '#b36bff'][Math.floor(r() * 5)]; }
+  if (k === 'rain') { p.s = 8 + r() * 10; }
+  return p;
+}
+function wxLoop(t) {
+  wxRaf = requestAnimationFrame(wxLoop);
+  if (!wx || !wxCv) { if (!wx) { cancelAnimationFrame(wxRaf); wxRaf = 0; } return; }
+  if (t - wxLast < 33) return; const dt = Math.min(0.1, (t - wxLast) / 1000); wxLast = t;
+  if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const W = wxCv.width, H = wxCv.height, k = wx.kind, want = Math.round(wx.n * 1.6), c = wxCx, sc = W / 360;
+  while (wx.p.length < want) wx.p.push(wxNew(wx.p.length > 0));
+  if (wx.p.length > want) wx.p.length = want;
+  c.clearRect(0, 0, W, H);
+  for (const p of wx.p) {
+    const up = k === 'embers', vy = (k === 'rain' ? 420 : k === 'snow' ? 40 : k === 'embers' ? -45 : k === 'confetti' ? 70 : 38) * wx.sp * sc;
+    p.sw += dt * 1.4; p.a += p.va * dt; p.y += vy * dt;
+    p.x += (wx.wind * 28 + (k === 'rain' ? 0 : Math.sin(p.sw) * 16)) * wx.sp * sc * dt;
+    if (p.y > H + 14 || p.y < -14 || p.x < -20 || p.x > W + 20) { Object.assign(p, wxNew(true)); if (wx.wind) p.x = wx.wind > 0 ? Math.random() * W * 0.9 : W * 0.1 + Math.random() * W * 0.9; if (up) p.y = H + 8; }
+    c.save(); c.translate(p.x, p.y); c.fillStyle = p.c; c.strokeStyle = p.c;
+    const s = p.s * sc;
+    if (k === 'snow') { c.globalAlpha = 0.85; c.beginPath(); c.arc(0, 0, s, 0, 6.2832); c.fill(); }
+    else if (k === 'rain') { c.globalAlpha = 0.5; c.lineWidth = Math.max(1, sc); c.beginPath(); c.moveTo(0, 0); c.lineTo(wx.wind * 2 * sc, s); c.stroke(); }
+    else if (k === 'embers') { c.globalAlpha = 0.5 + 0.5 * Math.sin(p.sw * 3); c.shadowColor = p.c; c.shadowBlur = 6; c.beginPath(); c.arc(0, 0, s, 0, 6.2832); c.fill(); }
+    else if (k === 'confetti') { c.rotate(p.a); c.globalAlpha = 0.9; c.fillRect(-s, -s / 2, s * 2, s); }
+    else if (k === 'petals') { c.rotate(p.a); c.globalAlpha = 0.8; c.fillStyle = wx.col === '#ffffff' ? '#ffb7d5' : wx.col; c.beginPath(); c.ellipse(0, 0, s, s * 0.55, 0, 0, 6.2832); c.fill(); }
+    else { c.rotate(p.a); c.globalAlpha = 0.85; c.beginPath(); c.moveTo(0, -s); c.quadraticCurveTo(s * 0.9, -s * 0.2, 0, s); c.quadraticCurveTo(-s * 0.9, -s * 0.2, 0, -s); c.fill(); }
+    c.restore();
+  }
+}
+// leaving the level (back to a menu) removes the frame + weather
+setInterval(() => { const mm = document.getElementById('main-menu'); if ((bezelEl || wx) && mm && !mm.classList.contains('hidden')) lvlFxReset(); }, 700);
+
+// ---- death & win effects (Locker items), drawn on a full-screen canvas for ~2 s ----
+let endCv = null, endRaf = 0;
+function playEndFx(kind, forceId, preview) {
+  const u = getAuthUser(); const id = forceId || (u && u.cosmetics && u.cosmetics[kind]) || 'default';
+  if (id === 'default' || id === 'none') return;
+  if (!preview && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!endCv) { endCv = document.createElement('canvas'); endCv.id = 'end-fx'; document.body.appendChild(endCv); }
+  endCv.width = innerWidth; endCv.height = innerHeight; endCv.style.display = 'block';
+  const W = endCv.width, H = endCv.height, cx = W / 2, cy = kind === 'win' ? H * 0.55 : H * 0.5, r = Math.random, P = [], c = endCv.getContext('2d');
+  const add = (n, f) => { for (let i = 0; i < n; i++) P.push(Object.assign({ x: cx, y: cy, vx: 0, vy: 0, g: 0, life: 1.6, age: 0, s: 4, c: '#fff', shape: 'c', rot: 0, vr: 0, delay: 0 }, f(i))); };
+  const burst = (x, y, n, cols, sp, delay) => add(n, () => { const a = r() * 6.283, v = sp * (0.3 + r() * 0.7); return { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 140, s: 2 + r() * 2.2, c: cols[Math.floor(r() * cols.length)], life: 1 + r() * 0.8, delay }; });
+  const xc = ['#ff3b4e', '#ffd76a', '#37d67a', '#4aa8ff', '#ff8ad8', '#fff'];
+  if (id === 'snowpoof') add(46, () => ({ x: cx + (r() - 0.5) * 60, y: cy + (r() - 0.5) * 40, vx: (r() - 0.5) * 220, vy: -r() * 160, g: 60, s: 10 + r() * 22, c: 'rgba(255,255,255,.75)', life: 1.1 + r() * 0.6, grow: 1.6 }));
+  else if (id === 'shatter') add(36, () => { const a = r() * 6.283, v = 140 + r() * 380; return { vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, g: 700, s: 6 + r() * 10, c: ['#cfeaff', '#7fdcff', '#fff', '#a9defa'][Math.floor(r() * 4)], shape: 't', rot: r() * 6, vr: r() * 14 - 7, life: 1.4 }; });
+  else if (id === 'ashes') add(60, () => ({ x: r() * W, y: H * (0.6 + r() * 0.4), vx: (r() - 0.5) * 40, vy: -40 - r() * 120, g: -10, s: 1.5 + r() * 3, c: r() < 0.4 ? '#ff7a18' : '#777', life: 1.5 + r() * 0.5, flick: 1 }));
+  else if (id === 'baubles') add(26, i => ({ x: cx + (r() - 0.5) * W * 0.7, y: cy + (r() - 0.5) * 120, vx: (r() - 0.5) * 60, vy: -80 - r() * 140, g: 40, s: 10 + r() * 10, c: xc[i % 6], shape: 'b', life: 0.9 + r() * 0.5, pop: 1 }));
+  else if (id === 'fireworks') for (let i = 0; i < 6; i++) burst(W * (0.15 + r() * 0.7), H * (0.15 + r() * 0.4), 46, [xc[i % 6], '#fff', xc[(i + 2) % 6]], 280, i * 0.28);
+  else if (id === 'giftburst') add(34, i => ({ vx: (r() - 0.5) * 520, vy: -300 - r() * 420, g: 800, s: 8 + r() * 8, c: xc[i % 5], shape: 'g', rot: r() * 6, vr: r() * 10 - 5, life: 1.8 }));
+  else if (id === 'snowstorm') add(140, () => ({ x: -20 - r() * 200, y: r() * H, vx: 380 + r() * 520, vy: 40 + r() * 120, g: 0, s: 1.5 + r() * 3.5, c: '#fff', life: 2 + r() * 0.2 }));
+  else if (id === 'lightshow') { for (let i = 0; i < 18; i++) add(1, () => ({ x: (i + 0.5) / 18 * W, y: H * 0.96, c: xc[i % 6], shape: 'L', life: 2.2, s: 9, ph: i })); add(5, i => ({ x: cx, y: H, shape: 'beam', c: xc[(i * 2) % 6], life: 2.2, rot: -0.6 + i * 0.3, vr: (i % 2 ? 1 : -1) * 0.8 })); }
+  else return;
+  let last = performance.now(), t0 = last; cancelAnimationFrame(endRaf);
+  const step = now => {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; const T = (now - t0) / 1000; c.clearRect(0, 0, W, H); let alive = 0;
+    for (const p of P) {
+      p.age += dt; if (p.age < p.delay) { alive++; continue; } const a = p.age - p.delay; if (a > p.life) continue; alive++;
+      p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; const f = 1 - a / p.life; c.save(); c.globalAlpha = Math.max(0, p.flick ? f * (0.5 + 0.5 * Math.sin(a * 22)) : f); c.fillStyle = p.c; c.translate(p.x, p.y);
+      const s = p.s * (p.grow ? 1 + a * p.grow : 1);
+      if (p.shape === 't') { c.rotate(p.rot); c.beginPath(); c.moveTo(0, -s); c.lineTo(s * 0.7, s * 0.6); c.lineTo(-s * 0.7, s * 0.6); c.fill(); }
+      else if (p.shape === 'g') { c.rotate(p.rot); c.fillRect(-s, -s, s * 2, s * 2); c.fillStyle = '#fff'; c.fillRect(-s, -1.5, s * 2, 3); c.fillRect(-1.5, -s, 3, s * 2); }
+      else if (p.shape === 'b') { if (p.pop && a > p.life * 0.7) { c.globalAlpha = f; c.strokeStyle = p.c; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, s * (1 + (a / p.life - 0.7) * 6), 0, 6.2832); c.stroke(); } else { c.beginPath(); c.arc(0, 0, s, 0, 6.2832); c.fill(); c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(-s * 0.3, -s * 0.3, s * 0.28, 0, 6.2832); c.fill(); } }
+      else if (p.shape === 'L') { c.globalAlpha = (0.35 + 0.65 * Math.abs(Math.sin(T * 6 + p.ph))) * Math.min(1, f * 2); c.shadowColor = p.c; c.shadowBlur = 16; c.beginPath(); c.arc(0, 0, p.s, 0, 6.2832); c.fill(); }
+      else if (p.shape === 'beam') { c.globalAlpha = 0.18 * Math.min(1, f * 2); c.rotate(p.rot + Math.sin(T * 2 + p.rot) * 0.5); const g = c.createLinearGradient(0, 0, 0, -H); g.addColorStop(0, p.c); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(-6, 0); c.lineTo(6, 0); c.lineTo(110, -H); c.lineTo(-110, -H); c.fill(); }
+      else { c.beginPath(); c.arc(0, 0, s, 0, 6.2832); c.fill(); }
+      c.restore();
+    }
+    if (alive && T < 3.4) endRaf = requestAnimationFrame(step); else { c.clearRect(0, 0, W, H); endCv.style.display = 'none'; }
+  };
+  endRaf = requestAnimationFrame(step);
 }
 document.addEventListener('DOMContentLoaded', () => { applyEvent(TG_FALLBACK); setInterval(renderEventBanner, 60000); });
