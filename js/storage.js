@@ -92,7 +92,17 @@ async function apiRequest(path, { method = 'GET', body, auth = false, timeout = 
   const timer = setTimeout(() => ctrl.abort(), timeout);
   let res;
   try {
-    res = await fetch(API_BASE_URL + path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined, signal: ctrl.signal, cache: (method === 'GET' && !auth) ? 'no-cache' : 'no-store' });
+    // Render's free server sleeps and takes ~30-60 s to wake; during that time the browser just sees a network error. GETs retry quietly.
+    for (let attempt = 0; ; attempt++) {
+      try {
+        res = await fetch(API_BASE_URL + path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined, signal: ctrl.signal, cache: (method === 'GET' && !auth) ? 'no-cache' : 'no-store' });
+        break;
+      } catch (e) {
+        if (e.name === 'AbortError' || method !== 'GET' || attempt >= 4) throw e;
+        if (attempt === 0 && typeof toast === 'function') toast('Server is waking up… retrying', 'good');
+        await new Promise(r => setTimeout(r, [3000, 5000, 8000, 12000][attempt]));
+      }
+    }
   } catch (e) {
     throw new Error(e.name === 'AbortError'
       ? 'The server took too long to answer. It may be waking up - try again in a moment.'
