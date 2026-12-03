@@ -15,6 +15,7 @@ function saveAuthSession(token, user) {
   cosmeticTile = (user.cosmetics && user.cosmetics.tile) || 'default';
   cosmeticFx = (user.cosmetics && user.cosmetics.fx) || 'default';
   if (typeof applyMenuTheme === 'function') applyMenuTheme(user);
+  if (typeof chestUserChanged === 'function') chestUserChanged(user);
   if (typeof applyEvent === 'function' && typeof EVENT_INFO !== 'undefined' && EVENT_INFO) setTimeout(() => applyEvent(EVENT_INFO), 0);
   refreshProfileButton();
   updateAdminButton(user);
@@ -331,14 +332,14 @@ const ACH_INFO = {
   tg_feast: ['Feast Starter', 'Beat a Thanksgiving level (event)'], tg_banquet: ['Full Banquet', 'Beat every Thanksgiving level (event)'], tg_thankful: ['Thankful', 'Play on 3 different days during Thanksgiving'], tg_gratitude: ['Gratitude', 'Beat a level without losing a heart (Thanksgiving)']
 };
 const COSMETIC_INFO = {
-  tile: { default: ['Classic', ''], ice: ['Ice', '5 stars'], gold: ['Gold', '25 stars'], neon: ['Neon', '100 Extreme Points'], royal: ['Royal', 'Have a level rated'], candycane: ['Candy Cane', 'Shop · 120 coins'], snowflake: ['Snowflake', 'Shop · 180 coins'], ornament: ['Ornament', 'Advent door 5'], holly: ['Holly Berry', 'Advent door 17'] },
-  fx: { default: ['Cyan', ''], sparkle: ['Sparkle', '10 stars'], fire: ['Fire', '250 Extreme Points'], confetti: ['Confetti', '5 battle wins'], flurry: ['Flurry', 'Shop · 100 coins'], mistletoe: ['Mistletoe', 'Advent door 11'], stardust: ['Stardust', 'Shop · 160 coins'] },
-  frame: { none: ['None', ''], bronze: ['Bronze', 'Level 5'], silver: ['Silver', 'Level 15'], gold: ['Gold', 'Level 30'], creator: ['Creator', 'Have a level rated'], list: ['List', 'Beat a List level'], harvest: ['Harvest', 'Play 3 days of the Thanksgiving event'], garland: ['Twinkle Garland', 'Advent door 3'], frostbite: ['Frostbite Ring', 'Shop · 200 coins'], inferno: ['Inferno Flames', 'Shop · 300 coins'], northern: ['Northern Lights', 'Shop · 350 coins'], starlit: ['Starlit Halo', 'Advent door 19'], yuletide: ['Yuletide Crown ✨', 'Collect 85% of the Christmas items'] },
-  buddy: { none: ['Nothing', ''], turkey: ['Turkey 🦃', 'Beat every Thanksgiving level'], snowman: ['Snowman ⛄', 'Advent door 7'], tree: ['Little Tree 🎄', 'Shop · 220 coins'], reindeer: ['Reindeer 🦌', 'Advent door 14'], elf: ['Elf 🧝', 'Shop · 140 coins'], gingerbread: ['Gingerbread 🍪', 'Advent door 26'] }
+  tile: { glacier: ['Glacier Tiles', 'Arctic Chest drop'], adminglow: ['Admin Rainbow Tiles ✨', 'Admin Pack (0.05–0.1%)'], default: ['Classic', ''], ice: ['Ice', '5 stars'], gold: ['Gold', '25 stars'], neon: ['Neon', '100 Extreme Points'], royal: ['Royal', 'Have a level rated'], candycane: ['Candy Cane', 'Shop · 120 coins'], snowflake: ['Snowflake', 'Shop · 180 coins'], ornament: ['Ornament', 'Advent door 5'], holly: ['Holly Berry', 'Advent door 17'] },
+  fx: { icicle: ['Icicle Spark', 'Arctic Chest drop'], default: ['Cyan', ''], sparkle: ['Sparkle', '10 stars'], fire: ['Fire', '250 Extreme Points'], confetti: ['Confetti', '5 battle wins'], flurry: ['Flurry', 'Shop · 100 coins'], mistletoe: ['Mistletoe', 'Advent door 11'], stardust: ['Stardust', 'Shop · 160 coins'] },
+  frame: { cryocore: ['Cryo Core ❄ (animated)', 'Arctic Chest drop'], adminhalo: ['Admin Halo ✨ (animated)', 'Admin Pack (0.05–0.1%)'], none: ['None', ''], bronze: ['Bronze', 'Level 5'], silver: ['Silver', 'Level 15'], gold: ['Gold', 'Level 30'], creator: ['Creator', 'Have a level rated'], list: ['List', 'Beat a List level'], harvest: ['Harvest', 'Play 3 days of the Thanksgiving event'], garland: ['Twinkle Garland', 'Advent door 3'], frostbite: ['Frostbite Ring', 'Shop · 200 coins'], inferno: ['Inferno Flames', 'Shop · 300 coins'], northern: ['Northern Lights', 'Shop · 350 coins'], starlit: ['Starlit Halo', 'Advent door 19'], yuletide: ['Yuletide Crown ✨', 'Collect 85% of the Christmas items'] },
+  buddy: { penguin: ['Penguin 🐧', 'Arctic Chest drop'], adminchest: ['Admin Chest 🧰', 'Admin Pack (0.05–0.1%)'], none: ['Nothing', ''], turkey: ['Turkey 🦃', 'Beat every Thanksgiving level'], snowman: ['Snowman ⛄', 'Advent door 7'], tree: ['Little Tree 🎄', 'Shop · 220 coins'], reindeer: ['Reindeer 🦌', 'Advent door 14'], elf: ['Elf 🧝', 'Shop · 140 coins'], gingerbread: ['Gingerbread 🍪', 'Advent door 26'] }
   ,
-  theme: { default: ['Classic', ''], frost: ['Frostbite Menu', 'Shop · 150 coins'], candy: ['Candy Cane Menu', 'Shop · 200 coins'], cabin: ['Cozy Cabin Menu', 'Advent door 8'], aurora: ['Aurora Menu', 'Advent door 22'] },
-  death: { default: ['Classic', ''], snowpoof: ['Snow Poof', 'Shop · 100 coins'], shatter: ['Ice Shatter', 'Shop · 150 coins'], ashes: ['Ember Ashes', 'Advent door 10'], baubles: ['Bauble Pop', 'Advent door 20'] },
-  win: { default: ['Classic', ''], fireworks: ['Midnight Fireworks', 'Shop · 200 coins'], giftburst: ['Gift Burst', 'Shop · 120 coins'], snowstorm: ['Snowstorm', 'Advent door 13'], lightshow: ['Light Show', 'Advent door 28'] }
+  theme: { polarnight: ['Polar Night Menu', 'Arctic Chest drop'], adminnight: ['Admin Night Menu ✨ (animated)', 'Admin Pack (0.05–0.1%)'], default: ['Classic', ''], frost: ['Frostbite Menu', 'Shop · 150 coins'], candy: ['Candy Cane Menu', 'Shop · 200 coins'], cabin: ['Cozy Cabin Menu', 'Advent door 8'], aurora: ['Aurora Menu', 'Advent door 22'] },
+  death: { avalanche: ['Avalanche', 'Arctic Chest drop'], banhammer: ['Ban Hammer 🔨 (animated)', 'Admin Pack (0.05–0.1%)'], default: ['Classic', ''], snowpoof: ['Snow Poof', 'Shop · 100 coins'], shatter: ['Ice Shatter', 'Shop · 150 coins'], ashes: ['Ember Ashes', 'Advent door 10'], baubles: ['Bauble Pop', 'Advent door 20'] },
+  win: { auroraburst: ['Aurora Burst', 'Arctic Chest drop'], unban: ['Unban ✅ (animated)', 'Admin Pack (0.05–0.1%)'], default: ['Classic', ''], fireworks: ['Midnight Fireworks', 'Shop · 200 coins'], giftburst: ['Gift Burst', 'Shop · 120 coins'], snowstorm: ['Snowstorm', 'Advent door 13'], lightshow: ['Light Show', 'Advent door 28'] }
 };
 const COSMETIC_TITLES = { tile: 'TILE', fx: 'FX', frame: 'FRAME', buddy: 'SIDE BUDDY', theme: 'MENU THEME', death: 'DEATH FX', win: 'WIN FX' };
 // the side buddy (turkey, ...) shown next to a profile picture: the server sends `buddy` for every player
@@ -363,7 +364,7 @@ function cosmeticsHtml(u) {
     const ok = u.unlocked[kind].includes(id), on = (u.cosmetics || {})[kind] === id;
     return `<button class="cos ${on ? 'on' : ''}" ${ok ? '' : 'disabled'} onclick="equipCosmetic('${kind}','${id}')" title="${ok ? '' : 'Unlock: ' + escapeHtml(COSMETIC_INFO[kind][id][1])}">${escapeHtml(COSMETIC_INFO[kind][id][0])}${ok ? '' : ' 🔒'}</button>`;
   }).join('') + '</div>';
-  return '<div class="panel"><div class="section-title">COSMETICS</div>' + row('tile') + row('fx') + row('frame') + row('buddy') + ((typeof xmasActive === 'function' && xmasActive()) ? '<button class="btn btn-ghost" style="margin-top:8px;width:100%" onclick="closeAccountToLocker()">🔒 Open the Locker (themes, death & win FX, shop)</button>' : '') + '</div>';
+  return '<div class="panel"><div class="section-title">COSMETICS</div>' + row('tile') + row('fx') + row('frame') + row('buddy') + ((typeof lockerOn === 'function' && lockerOn()) ? '<button class="btn btn-ghost" style="margin-top:8px;width:100%" onclick="closeAccountToLocker()">🔒 Open the Locker (themes, death & win FX, shop)</button>' : '') + '</div>';
 }
 async function equipCosmetic(kind, id) {
   const u = getAuthUser(); if (!u) return;
