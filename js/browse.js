@@ -183,6 +183,7 @@ function renderLevelCardBase(level, source) {
   const avg = Number(level.ratingAverage || getAvgRating(level) || 0);
   const row = document.createElement('div');
   row.className = 'song-row';
+  row.dataset.levelId = level.id || '';
   row.innerHTML = `
     <div class="song-art" style="${level.icon || level.thumb ? '' : 'background:' + artGradient(level.name)}">${level.icon || level.thumb ? '<img src="' + escapeHtml(mediaUrl(level.icon || level.thumb)) + '" alt="">' : '♪'}<span class="speaker">🔊</span></div>
     <div class="song-info">
