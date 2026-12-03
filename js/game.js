@@ -607,6 +607,7 @@ function editorLevelConfig() {
 }
 
 function startGame(mode, isCustom = false, customIndex = -1, testTiles = null, testEffects = null, isCommunity = false, loadedLevelObj = null) {
+  stopAllSfx();
   lastStartArgs = [mode, isCustom, customIndex, testTiles, testEffects, isCommunity, loadedLevelObj];
   stopLoop();
   stopEditorTransport();
@@ -684,6 +685,7 @@ function startGame(mode, isCustom = false, customIndex = -1, testTiles = null, t
     if (!practiceMode) { practiceStartSec = 0; practiceBaseSec = 0; practiceCheckpoints = []; }
     const levelKey = loadedLevelObj && loadedLevelObj.id ? loadedLevelObj.id : 'editor-' + (currentEditingId || 'new');
     currentLevelKey = loadedLevelObj && loadedLevelObj.id ? String(loadedLevelObj.id) : '';
+    if (typeof chestPrepare === 'function') chestPrepare(loadedLevelObj);
     if (!wasRespawn) currentAttempt = bumpAttempts(levelKey);
     { const ah = document.getElementById('attempt-hud'); if (ah) { ah.textContent = 'Attempt ' + currentAttempt + (practiceMode ? ' · PRACTICE' : ''); ah.classList.toggle('hidden', isBattleMode); } }
     if (practiceMode && practiceStartSec > 0) fastForwardTo(practiceStartSec);
@@ -763,7 +765,9 @@ function fireExtraImage(fx) {
 }
 function fireTileStyle(fx) { currentTileStyle.c1 = fx.c1; currentTileStyle.c2 = fx.c2; currentTileStyle.alpha = fx.alpha; }
 function fireSpeedChange(fx) { initialSpeed = speed; targetSpeed = fx.target; speedTransitionDuration = Number(fx.transDuration) || 0; speedTransitionTime = 0; if (!(speedTransitionDuration > 0)) speed = initialSpeed = targetSpeed; }
-function fireSFX(fx) { if (!fx.src) return; const audio = new Audio(fx.src); audio.volume = Math.max(0, Math.min(1, fx.vol === undefined ? 1 : Number(fx.vol))); audio.playbackRate = Math.max(0.25, Math.min(4, Number(fx.rate) || 1)); audio.play().catch(() => {}); }
+const activeSfx = [];
+function stopAllSfx() { for (const a of activeSfx.splice(0)) { try { a.pause(); a.src = ''; } catch (e) {} } }
+function fireSFX(fx) { if (!fx.src) return; const audio = new Audio(fx.src); activeSfx.push(audio); audio.addEventListener('ended', () => { const k = activeSfx.indexOf(audio); if (k >= 0) activeSfx.splice(k, 1); }); audio.volume = Math.max(0, Math.min(1, fx.vol === undefined ? 1 : Number(fx.vol))); audio.playbackRate = Math.max(0.25, Math.min(4, Number(fx.rate) || 1)); audio.play().catch(() => {}); }
 function hbVal(fx, lane, k, def) {
   const v = fx['z' + lane + k];
   if (v !== undefined && Number.isFinite(Number(v))) return Number(v);
@@ -788,6 +792,7 @@ function particleColor() {
   switch (lockCosmetics ? 'default' : cosmeticFx) {
     case 'sparkle': return Math.random() < 0.5 ? '#fff2a8' : '#ffffff';
     case 'fire': return ['#ff7a18', '#ffd23f', '#ff3d00'][Math.floor(Math.random() * 3)];
+    case 'icicle': return ['#eaf8ff', '#9fd8ff', '#5fb4f0'][Math.floor(Math.random() * 3)];
     case 'flurry': return ['#ffffff', '#cfeaff', '#9fd8ff'][Math.floor(Math.random() * 3)];
     case 'mistletoe': return ['#2fbf71', '#e63950', '#ffffff'][Math.floor(Math.random() * 3)];
     case 'stardust': return ['#ffd76a', '#fff6c8', '#c9a8ff'][Math.floor(Math.random() * 3)];
@@ -795,8 +800,9 @@ function particleColor() {
     default: return hitLineColor();
   }
 }
-const TILE_COSMETIC_COLORS = { ice: '#7fdcff', gold: '#ffcf40', neon: '#39ff88', royal: '#9b5cff', candycane: '#ff3b4e', snowflake: '#cfeaff', ornament: '#d4a017', holly: '#1f8f4e' };
+const TILE_COSMETIC_COLORS = { glacier: '#8fd3ff', ice: '#7fdcff', gold: '#ffcf40', neon: '#39ff88', royal: '#9b5cff', candycane: '#ff3b4e', snowflake: '#cfeaff', ornament: '#d4a017', holly: '#1f8f4e' };
 function tileFill() {
+  if (!lockCosmetics && currentTileStyle.c1 === '#000000' && cosmeticTile === 'adminglow') return 'hsl(' + ((performance.now() / 14) % 360).toFixed(0) + ',88%,58%)';   // Admin Pack: slowly cycling rainbow tile
   if (!lockCosmetics && currentTileStyle.c1 === '#000000' && TILE_COSMETIC_COLORS[cosmeticTile]) return TILE_COSMETIC_COLORS[cosmeticTile];
   return currentTileStyle.c1;
 }
@@ -1006,6 +1012,7 @@ function updateCustomLevel(dtSec) {
 }
 
 function showCompletionScreen() {
+  stopAllSfx();
   showGameHud(false);
   if (typeof playEndFx === 'function' && !isPlaytesting) playEndFx('win');
   const lost = maxLives - currentLives;
@@ -1077,6 +1084,7 @@ function pressLane(laneIndex) {
   if (ok && !replayPlay && target.time !== undefined && isCustomGame) hitErrs.push(Math.round((customPlayTime + Math.max(0, Math.min(0.05, (performance.now() - lastTime) / 1000)) - target.time) * 1000));
   if (ok) {
     target.interacted = true; score += 10; notesHitThisGame++;
+    if (typeof chestOnHit === 'function') chestOnHit(target);
     if (rec) rec.h.push([Math.round(customPlayTime * 1000), target.noteIdx === undefined ? -1 : target.noteIdx, laneIndex]);
     for (let i = 0; i < 8; i++) particles.push(new Particle(laneIndex * laneW + laneW / 2, lineY));
     if (typeof playLaneSound === 'function') playLaneSound(laneIndex);
@@ -1339,6 +1347,7 @@ function gameLoop(ts) {
       ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.lineWidth = 5; const tx = t.lane * laneW + laneW / 2 + ox, ty = headTop + TILE_H / 2;
       ctx.strokeText('×' + t.tapsLeft, tx, ty); ctx.fillText('×' + t.tapsLeft, tx, ty); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     }
+    if (typeof chestTiles !== 'undefined' && chestTiles && !t.interacted && chestTiles.has(t.noteIdx) && !chestGot.has(t.noteIdx)) drawChestIcon(ctx, t.lane * laneW + laneW / 2 + ox, headTop + TILE_H / 2, chestType === 'p', hideMul * dA);
     if (xform) ctx.restore();
     if (globeOn && globeGhosts.size && !t.interacted) {
       let row = 0; const now = performance.now();
@@ -1392,6 +1401,7 @@ function gameLoop(ts) {
 // Pause / death / retry / quit
 // ---------------------------------------------------------------------------
 function pauseGame() {
+  stopAllSfx();
   if (!gameActive || isDead || isPaused || inEditor || isBattleMode) return;
   isPaused = true;
   stopLoop();
@@ -1428,6 +1438,7 @@ function resumeGame() {
 
 function die(reason) {
   if (isDead) return;
+  stopAllSfx();
   if (replayPlay && replayPlay.rm) { isDead = true; gameActive = false; stopLoop(); bgAudio.pause(); if (typeof rmWatchEnded === 'function') rmWatchEnded(reason); return; }   // the player I'm spectating died
   if (isVerifying) levelVerified = false;          // stays in verify mode so Retry re-runs the verification
   if (practiceMode && !isBattleMode) { isDead = true; gameActive = false; stopLoop(); practiceRespawn(); return; }
@@ -1479,6 +1490,7 @@ function showNewBest(pct) {
 }
 
 function restartGame() {
+  stopAllSfx();
   clearTimeout(autoRetryTimer);
   document.getElementById('death-screen').classList.add('hidden');
   document.getElementById('pause-menu').classList.add('hidden');
@@ -1490,6 +1502,7 @@ function restartGame() {
 }
 
 function quitPlaytestOrGame() {
+  stopAllSfx();
   const wasBattle = isBattleMode;
   if (typeof rmActive === 'function' && rmActive()) rmLeave();
   stopLoop();
