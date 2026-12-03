@@ -954,6 +954,7 @@ function setEditorTime(t) {
   updateEditorPlayhead();
 }
 function scrubTimeline(value) {
+  stopAllSfx(); edSfxPrev = null;
   const wasPlaying = editorPlaying;
   setEditorTime(parseFloat(value) || 0);
   if (wasPlaying && bgAudio.src) { try { bgAudio.currentTime = Math.max(0, songPos(editorTimer)); } catch (e) {} }
@@ -965,18 +966,25 @@ function jumpEditorEnd() {
   recordedEffects.forEach(e => maxT = Math.max(maxT, e.time));
   setEditorTime(maxT);
 }
-let editorUiAccum = 0, editorSongWaiting = false;
+let editorUiAccum = 0, editorSongWaiting = false, edSfxPrev = null;
+function editorSfxStep() {   // fire Audio effects the playhead just passed (forward playback only)
+  const t = editorTimer;
+  if (edSfxPrev === null || t < edSfxPrev || t - edSfxPrev > 0.5) { edSfxPrev = t; return; }
+  for (const fx of recordedEffects) if (fx.type === 'sfx' && fx.time > edSfxPrev && fx.time <= t) fireSFX(fx);
+  edSfxPrev = t;
+}
 function editorTick(dtSec) {
   if (!editorPlaying) return;
   const audioPlaying = bgAudio.src && !bgAudio.paused && !bgAudio.ended;
   if (editorSongWaiting && songPos(editorTimer) >= 0) { editorSongWaiting = false; try { bgAudio.currentTime = songPos(editorTimer); } catch (e) {} bgAudio.play().catch(() => {}); }
   if (audioPlaying) editorTimer = bgAudio.currentTime - editorOffsetMs() / 1000;
   else editorTimer += dtSec;
+  editorSfxStep();
   editorUiAccum += dtSec;
   if (editorUiAccum >= 0.05) { editorUiAccum = 0; updateEditorPlayhead(); }
 }
 function toggleEditorTransport() {
-  editorPlaying = !editorPlaying;
+  editorPlaying = !editorPlaying; stopAllSfx(); edSfxPrev = editorPlaying ? editorTimer : null;
   const btn2 = document.getElementById('editor-transport-btn');
   if (btn2) btn2.innerText = editorPlaying ? '⏸' : '▶';
   if (editorPlaying) {
@@ -991,7 +999,7 @@ function toggleEditorTransport() {
 }
 function stopEditorTransport() {
   if (!editorPlaying) return;
-  editorPlaying = false;
+  editorPlaying = false; stopAllSfx(); edSfxPrev = null;
   const btn2 = document.getElementById('editor-transport-btn'); if (btn2) btn2.innerText = '▶';
   if (isRecording) { isRecording = false; document.getElementById('btn-create-tiles')?.classList.remove('active'); }
 }
