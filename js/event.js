@@ -7,6 +7,8 @@ function setLeaves(on) { try { localStorage.setItem('et_leaves', on ? '1' : '0')
 
 const XM_FALLBACK = { active: Date.now() >= Date.UTC(2026, 10, 30, 22, 30) && Date.now() < Date.UTC(2027, 0, 6, 8), start: Date.UTC(2026, 10, 30, 22, 30), endsAt: Date.UTC(2027, 0, 6, 8), adventDay: 0 };
 const xmasActive = () => !!(EVENT_INFO && EVENT_INFO.xmas && EVENT_INFO.xmas.active) || (typeof isAdminUser === 'function' && isAdminUser() && Date.now() < Date.UTC(2027, 0, 6, 8));   // admins see Christmas early
+const XM_LIVE = Date.UTC(2026, 10, 30, 22, 30);
+const lockerOn = () => xmasActive() || Date.now() >= XM_LIVE;   // the Locker stays after Christmas (chests live there)
 function applyEvent(ev) {
   EVENT_INFO = ev || TG_FALLBACK;
   if (!EVENT_INFO.xmas) EVENT_INFO = Object.assign({}, EVENT_INFO, { xmas: XM_FALLBACK });
@@ -15,7 +17,7 @@ function applyEvent(ev) {
   document.body.classList.toggle('xm-theme', xmasActive());
   try { applyMenuTheme(getAuthUser()); } catch (e) {}
   const xb = document.getElementById('xmas-btn'); if (xb) xb.classList.toggle('hidden', !xmasActive());
-  const lb = document.getElementById('locker-btn'); if (lb) lb.classList.toggle('hidden', !xmasActive());   // Locker appears with the Christmas update (admins early)
+  const lb = document.getElementById('locker-btn'); if (lb) lb.classList.toggle('hidden', !lockerOn());   // Locker appears with the Christmas update (admins early)
   renderEventBanner(); leavesStart(); lightsStart();
 }
 function eventLeft(ts) { const m = Math.max(0, Math.round((ts - Date.now()) / 60000)); return m >= 1440 ? Math.ceil(m / 1440) + ' days' : m >= 60 ? Math.round(m / 60) + ' hours' : m + ' min'; }
@@ -128,14 +130,14 @@ function closeAccountToLocker() { try { toggleMenu(null); } catch (e) {} openXma
 // ---- Locker / Shop / Advent hub ----
 const XM = { tab: 'advent', kind: 'theme', data: null, busy: false };
 const LOCKER_KINDS = [['theme', '🎨 Menu themes'], ['tile', '▦ Tiles'], ['fx', '✨ Hit FX'], ['frame', '🖼 Frames'], ['buddy', '🐾 Buddies'], ['death', '💀 Death FX'], ['win', '🏆 Win FX']];
-const THEME_SW = { default: 'linear-gradient(135deg,#2b0f6b,#4a1fa8)', frost: 'linear-gradient(135deg,#0b2a4a,#4fb6e8)', candy: 'linear-gradient(135deg,#8c1230,#ff8aa0)', cabin: 'linear-gradient(135deg,#3b2312,#b9772f)', aurora: 'linear-gradient(135deg,#0a2a3a,#2fe6a8 55%,#8a5cff)' };
-const TILE_SW = { default: '#111', ice: '#7fdcff', gold: '#ffcf40', neon: '#39ff88', royal: '#9b5cff', candycane: 'repeating-linear-gradient(45deg,#ff3b4e 0 6px,#fff 6px 12px)', snowflake: '#cfeaff', ornament: 'radial-gradient(circle at 35% 30%,#fff3,#d4a017 45%,#7a5a00)', holly: 'linear-gradient(135deg,#1f8f4e,#e63950)' };
-const FX_SW = { default: ['#00f0ff'], sparkle: ['#fff2a8', '#fff'], fire: ['#ff7a18', '#ffd23f', '#ff3d00'], confetti: ['#ff4f81', '#4fd1ff', '#ffd23f', '#7cff6b'], flurry: ['#fff', '#cfeaff', '#9fd8ff'], mistletoe: ['#2fbf71', '#e63950', '#fff'], stardust: ['#ffd76a', '#fff6c8', '#c9a8ff'] };
-const END_ICON = { default: '·', snowpoof: '☁', shatter: '🧊', ashes: '🔥', baubles: '🔴', fireworks: '🎆', giftburst: '🎁', snowstorm: '🌨', lightshow: '💡' };
+const THEME_SW = { polarnight: 'linear-gradient(135deg,#050b1c,#1d4a8a)', adminnight: 'linear-gradient(135deg,#1a0004,#c8102e,#ffd76a)', default: 'linear-gradient(135deg,#2b0f6b,#4a1fa8)', frost: 'linear-gradient(135deg,#0b2a4a,#4fb6e8)', candy: 'linear-gradient(135deg,#8c1230,#ff8aa0)', cabin: 'linear-gradient(135deg,#3b2312,#b9772f)', aurora: 'linear-gradient(135deg,#0a2a3a,#2fe6a8 55%,#8a5cff)' };
+const TILE_SW = { glacier: 'linear-gradient(135deg,#d9f2ff,#6fb8e8)', adminglow: 'linear-gradient(90deg,#f33,#fc3,#3f6,#3cf,#93f,#f3c)', default: '#111', ice: '#7fdcff', gold: '#ffcf40', neon: '#39ff88', royal: '#9b5cff', candycane: 'repeating-linear-gradient(45deg,#ff3b4e 0 6px,#fff 6px 12px)', snowflake: '#cfeaff', ornament: 'radial-gradient(circle at 35% 30%,#fff3,#d4a017 45%,#7a5a00)', holly: 'linear-gradient(135deg,#1f8f4e,#e63950)' };
+const FX_SW = { icicle: ['#eaf8ff', '#9fd8ff', '#5fb4f0'], default: ['#00f0ff'], sparkle: ['#fff2a8', '#fff'], fire: ['#ff7a18', '#ffd23f', '#ff3d00'], confetti: ['#ff4f81', '#4fd1ff', '#ffd23f', '#7cff6b'], flurry: ['#fff', '#cfeaff', '#9fd8ff'], mistletoe: ['#2fbf71', '#e63950', '#fff'], stardust: ['#ffd76a', '#fff6c8', '#c9a8ff'] };
+const END_ICON = { avalanche: '🏔', banhammer: '🔨', unban: '✅', auroraburst: '🌌', default: '·', snowpoof: '☁', shatter: '🧊', ashes: '🔥', baubles: '🔴', fireworks: '🎆', giftburst: '🎁', snowstorm: '🌨', lightshow: '💡' };
 const xmCoinsLeft = () => XM.data ? XM.data.coins : 0;
 async function openXmas(tab) {
-  if (!xmasActive()) return;
-  XM.tab = tab || XM.tab; ensureOverlay('xmas-menu'); levelDetailReturnTo = 'main-menu'; toggleMenu('xmas-menu');
+  if (!lockerOn()) return;
+  XM.tab = tab || XM.tab; if ((XM.tab === 'advent' || XM.tab === 'shop') && !xmasActive()) XM.tab = 'chests'; ensureOverlay('xmas-menu'); levelDetailReturnTo = 'main-menu'; toggleMenu('xmas-menu');
   const host = document.getElementById('xmas-menu');
   if (!getAuthUser()) { host.innerHTML = '<div class="xm-wrap"><div class="xm-bar"><b>🎄 Locker</b><button class="off-btn" onclick="toggleMenu(\'main-menu\')">✕ Close</button></div><div class="empty">Log in to use the Locker, the shop and the advent calendar.<br><button class="btn" onclick="toggleMenu(\'main-menu\');document.getElementById(\'profile-btn\')&&document.getElementById(\'profile-btn\').click()">Log in</button></div></div>'; return; }
   if (typeof OFFLINE_MODE !== 'undefined' && OFFLINE_MODE) { host.innerHTML = '<div class="xm-wrap"><div class="empty">The Locker needs the internet.</div></div>'; return; }
@@ -150,12 +152,12 @@ function xmAvatar(frame, buddy) {
 function renderXmas() {
   const host = document.getElementById('xmas-menu'), d = XM.data, u = getAuthUser() || {}; if (!host || !d) return;
   const pct = Math.min(100, Math.round(d.have / d.need * 100)), got = d.reward.owned;
-  const tabs = [['advent', '🎁 Advent'], ['shop', '🛍 Shop'], ['locker', '🔒 Locker']].map(t => `<button class="${XM.tab === t[0] ? 'on' : ''}" onclick="XM.tab='${t[0]}';renderXmas()">${t[1]}</button>`).join('');
-  const head = `<div class="xm-bar"><b>🎄 ${XM.tab === 'locker' ? 'LOCKER' : 'CHRISTMAS'}</b><span class="xm-coins">🪙 ${d.coins}</span><button class="off-btn" onclick="toggleMenu('main-menu')">✕ Close</button></div>
+  const tabs = (xmasActive() ? [['advent', '🎁 Advent'], ['shop', '🛍 Shop']] : []).concat([['locker', '🔒 Locker'], ['chests', '📦 Chests']]).map(t => `<button class="${XM.tab === t[0] ? 'on' : ''}" onclick="XM.tab='${t[0]}';renderXmas()">${t[1]}</button>`).join('');
+  const head = `<div class="xm-bar"><b>${XM.tab === 'locker' ? '🔒 LOCKER' : XM.tab === 'chests' ? '📦 CHESTS' : '🎄 CHRISTMAS'}</b><span class="xm-coins">🪙 ${d.coins}</span><button class="off-btn" onclick="toggleMenu('main-menu')">✕ Close</button></div>
     <div class="xm-prog"><div class="xm-prog-top">${xmAvatar('yuletide', '')}<div><b>Yuletide Crown</b> <small>${got ? 'UNLOCKED ✨ equip it in the Locker' : 'animated profile frame · collect ' + d.need + ' of ' + d.total + ' items'}</small>
       <div class="xp-bar"><i style="width:${got ? 100 : pct}%"></i></div><small>${d.have}/${d.total} items · ${got ? 'Christmas Spirit badge earned' : pct + '% of the way (need 85%)'}</small></div></div></div>
     <div class="off-tabs xm-tabs">${tabs}</div>`;
-  host.innerHTML = '<div class="xm-wrap">' + head + (XM.tab === 'advent' ? xmAdventHtml(d) : XM.tab === 'shop' ? xmShopHtml(d) : xmLockerHtml(d, u)) + '</div>';
+  host.innerHTML = '<div class="xm-wrap">' + head + (XM.tab === 'advent' ? xmAdventHtml(d) : XM.tab === 'shop' ? xmShopHtml(d) : XM.tab === 'chests' ? xmChestsHtml(d, u) : xmLockerHtml(d, u)) + '</div>';
 }
 function xmAdventHtml(d) {
   const a = d.advent, cl = new Set(a.claimed.map(Number));
@@ -188,7 +190,8 @@ function xmLockerHtml(d, u) {
   if (k === 'frame' && !ids.includes('yuletide')) ids.push('yuletide');
   const cards = ids.map(id => {
     const info = COSMETIC_INFO[k][id] || [id, ''], ok = own.has(id), on = eq === id;
-    return `<div class="lk-card ${on ? 'on' : ''} ${ok ? '' : 'locked'}">${xmPreview(k, id)}<b>${esc2(info[0])}</b><small>${ok ? (on ? 'Equipped' : '') : '🔒 ' + esc2(info[1])}</small>${ok ? `<button class="btn ${on ? '' : 'pink'}" ${on ? 'disabled' : ''} onclick="xmEquip('${k}','${id}')">${on ? 'Equipped ✓' : 'Equip'}</button>` : '<button class="btn" disabled>Locked</button>'}</div>`;
+    const sp = ok && !on ? lkSell(k, id) : 0;
+    return `<div class="lk-card ${on ? 'on' : ''} ${ok ? '' : 'locked'}">${xmPreview(k, id)}<b>${esc2(info[0])}</b><small>${ok ? (on ? 'Equipped' : '') : '🔒 ' + esc2(info[1])}</small>${ok ? `<button class="btn ${on ? '' : 'pink'}" ${on ? 'disabled' : ''} onclick="xmEquip('${k}','${id}')">${on ? 'Equipped ✓' : 'Equip'}</button>` : '<button class="btn" disabled>Locked</button>'}${sp ? `<button class="btn btn-ghost lk-sell" onclick="xmSell('${k}','${id}')">Sell 🪙${sp}</button>` : ''}</div>`;
   }).join('');
   return `<div class="lk-chips">${chips}</div><div class="lk-grid">${cards}</div>`;
 }
@@ -295,6 +298,14 @@ function playEndFx(kind, forceId, preview) {
   else if (id === 'fireworks') for (let i = 0; i < 6; i++) burst(W * (0.15 + r() * 0.7), H * (0.15 + r() * 0.4), 46, [xc[i % 6], '#fff', xc[(i + 2) % 6]], 280, i * 0.28);
   else if (id === 'giftburst') add(34, i => ({ vx: (r() - 0.5) * 520, vy: -300 - r() * 420, g: 800, s: 8 + r() * 8, c: xc[i % 5], shape: 'g', rot: r() * 6, vr: r() * 10 - 5, life: 1.8 }));
   else if (id === 'snowstorm') add(140, () => ({ x: -20 - r() * 200, y: r() * H, vx: 380 + r() * 520, vy: 40 + r() * 120, g: 0, s: 1.5 + r() * 3.5, c: '#fff', life: 2 + r() * 0.2 }));
+  else if (id === 'avalanche') { document.body.classList.add('fx-shake'); setTimeout(() => document.body.classList.remove('fx-shake'), 700); add(110, () => ({ x: r() * W, y: -r() * H * 0.5, vx: (r() - 0.5) * 90, vy: 380 + r() * 520, g: 500, s: 9 + r() * 28, c: 'rgba(238,247,255,.92)', life: 1.7, grow: 0.3 })); add(1, () => ({ x: 0, y: 0, shape: 'flash', c: 'rgba(235,245,255,.55)', life: 0.9, delay: 0.5 })); }
+  else if (id === 'banhammer') { document.body.classList.remove('fx-shake'); setTimeout(() => document.body.classList.add('fx-shake'), 380); setTimeout(() => document.body.classList.remove('fx-shake'), 1100);
+    add(1, () => ({ x: cx, y: cy, shape: 'ham', life: 2.4, s: 150 })); add(1, () => ({ x: cx, y: cy, shape: 'flash', c: 'rgba(255,30,30,.5)', life: 0.7, delay: 0.38 })); add(3, i => ({ x: cx, y: cy + 40, shape: 'ring', c: '#ff3b3b', life: 0.9, delay: 0.38 + i * 0.12, grow: 700 }));
+    add(1, () => ({ x: cx, y: cy + H * 0.2, shape: 'stamp', txt: 'BANNED', c: '#ff3b3b', life: 1.9, delay: 0.55, s: 64 })); burst(cx, cy + 20, 50, ['#ff3b3b', '#ffb02e', '#fff'], 520, 0.38); }
+  else if (id === 'unban') { add(1, () => ({ x: 0, y: 0, shape: 'flash', c: 'rgba(60,255,140,.35)', life: 0.8 })); add(3, i => ({ x: cx, y: cy, shape: 'ring', c: '#39ff88', life: 1.1, delay: i * 0.16, grow: 620 }));
+    add(1, () => ({ x: cx, y: cy - 20, shape: 'txt', txt: '🛡', life: 2, s: 120, delay: 0.1 })); add(1, () => ({ x: cx, y: cy + H * 0.16, shape: 'stamp', txt: 'UNBANNED ✔', c: '#39ff88', life: 2, delay: 0.35, s: 54 }));
+    add(60, () => ({ x: cx + (r() - 0.5) * W * 0.8, y: cy + 80 + r() * 60, vx: (r() - 0.5) * 80, vy: -120 - r() * 260, g: 40, s: 2 + r() * 3, c: ['#39ff88', '#b6ffd2', '#fff', '#ffd76a'][Math.floor(r() * 4)], life: 1.6, delay: 0.2 })); }
+  else if (id === 'auroraburst') { for (let i = 0; i < 6; i++) add(1, () => ({ x: 0, y: H * (0.18 + i * 0.1), shape: 'rib', c: ['#39ff88', '#4aa8ff', '#b36bff', '#6ff0ff', '#39ff88', '#ff8ad8'][i], life: 2.4, delay: i * 0.12, ph: i * 1.1 })); add(70, () => ({ x: r() * W, y: r() * H * 0.7, vx: 0, vy: 20, s: 1.5 + r() * 2.5, c: '#fff', life: 1.2 + r(), delay: r() * 1.2, flick: 1 })); }
   else if (id === 'lightshow') { for (let i = 0; i < 18; i++) add(1, () => ({ x: (i + 0.5) / 18 * W, y: H * 0.96, c: xc[i % 6], shape: 'L', life: 2.2, s: 9, ph: i })); add(5, i => ({ x: cx, y: H, shape: 'beam', c: xc[(i * 2) % 6], life: 2.2, rot: -0.6 + i * 0.3, vr: (i % 2 ? 1 : -1) * 0.8 })); }
   else return;
   let last = performance.now(), t0 = last; cancelAnimationFrame(endRaf);
@@ -307,6 +318,12 @@ function playEndFx(kind, forceId, preview) {
       if (p.shape === 't') { c.rotate(p.rot); c.beginPath(); c.moveTo(0, -s); c.lineTo(s * 0.7, s * 0.6); c.lineTo(-s * 0.7, s * 0.6); c.fill(); }
       else if (p.shape === 'g') { c.rotate(p.rot); c.fillRect(-s, -s, s * 2, s * 2); c.fillStyle = '#fff'; c.fillRect(-s, -1.5, s * 2, 3); c.fillRect(-1.5, -s, 3, s * 2); }
       else if (p.shape === 'b') { if (p.pop && a > p.life * 0.7) { c.globalAlpha = f; c.strokeStyle = p.c; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, s * (1 + (a / p.life - 0.7) * 6), 0, 6.2832); c.stroke(); } else { c.beginPath(); c.arc(0, 0, s, 0, 6.2832); c.fill(); c.fillStyle = 'rgba(255,255,255,.7)'; c.beginPath(); c.arc(-s * 0.3, -s * 0.3, s * 0.28, 0, 6.2832); c.fill(); } }
+      else if (p.shape === 'flash') { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = p.c; c.globalAlpha = f * f; c.fillRect(0, 0, W, H); }
+      else if (p.shape === 'ring') { c.setTransform(1, 0, 0, 1, 0, 0); c.strokeStyle = p.c; c.lineWidth = 8 * f + 1; c.globalAlpha = f; c.beginPath(); c.arc(p.x, p.y, a * p.grow, 0, 6.2832); c.stroke(); }
+      else if (p.shape === 'txt') { c.setTransform(1, 0, 0, 1, 0, 0); const k = Math.min(1, a / 0.18); c.globalAlpha = Math.min(1, f * 3); c.font = (p.s * (0.4 + 0.6 * k)) + 'px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(p.txt, p.x, p.y); }
+      else if (p.shape === 'stamp') { c.setTransform(1, 0, 0, 1, 0, 0); const k = Math.min(1, a / 0.16), sc = 3 - 2 * k; c.globalAlpha = Math.min(1, f * 2.5) * (0.3 + 0.7 * k); c.translate(p.x, p.y); c.rotate(-0.12); c.scale(sc, sc); c.font = '900 ' + p.s + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 8; c.strokeStyle = 'rgba(0,0,0,.65)'; c.strokeText(p.txt, 0, 0); c.fillStyle = p.c; c.fillText(p.txt, 0, 0); }
+      else if (p.shape === 'ham') { c.setTransform(1, 0, 0, 1, 0, 0); const k = Math.min(1, a / 0.38), e = k * k * k; const hy = -160 + (p.y + 10 + 160) * e, rot = -0.9 + 1.0 * e; c.globalAlpha = Math.min(1, f * 4); c.translate(p.x, hy); c.rotate(rot); c.font = p.s + 'px serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🔨', 0, 0); }
+      else if (p.shape === 'rib') { c.setTransform(1, 0, 0, 1, 0, 0); const k = Math.min(1, a / 0.5); c.globalAlpha = Math.min(1, f * 2) * 0.42 * k; c.fillStyle = p.c; c.shadowColor = p.c; c.shadowBlur = 24; c.beginPath(); for (let x = 0; x <= W; x += 14) { const y = p.y + Math.sin(x / 70 + T * 2.2 + p.ph) * 34; x ? c.lineTo(x, y) : c.moveTo(x, y); } for (let x = W; x >= 0; x -= 14) c.lineTo(x, p.y + 52 + Math.sin(x / 70 + T * 2.2 + p.ph + 0.6) * 34); c.closePath(); c.fill(); }
       else if (p.shape === 'L') { c.globalAlpha = (0.35 + 0.65 * Math.abs(Math.sin(T * 6 + p.ph))) * Math.min(1, f * 2); c.shadowColor = p.c; c.shadowBlur = 16; c.beginPath(); c.arc(0, 0, p.s, 0, 6.2832); c.fill(); }
       else if (p.shape === 'beam') { c.globalAlpha = 0.18 * Math.min(1, f * 2); c.rotate(p.rot + Math.sin(T * 2 + p.rot) * 0.5); const g = c.createLinearGradient(0, 0, 0, -H); g.addColorStop(0, p.c); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(-6, 0); c.lineTo(6, 0); c.lineTo(110, -H); c.lineTo(-110, -H); c.fill(); }
       else { c.beginPath(); c.arc(0, 0, s, 0, 6.2832); c.fill(); }
@@ -317,3 +334,205 @@ function playEndFx(kind, forceId, preview) {
   endRaf = requestAnimationFrame(step);
 }
 document.addEventListener('DOMContentLoaded', () => { applyEvent(TG_FALLBACK); setInterval(renderEventBanner, 60000); });
+
+// ============================================================================
+// ARCTIC CHESTS (client). The server decides which levels carry chests every 3 minutes and which tiles hold them.
+// ============================================================================
+let chestTiles = null, chestGot = new Set(), chestType = 'n', chestSlot = 0, chestLevel = '', chestFetchedAt = 0;
+const CHEST = { state: null, me: null, offset: 0, feedSeen: -1, timer: 0, busy: false, odds: null, hist: null, showOdds: false, showHist: false };
+const CHEST_NAMES = { n: 'Arctic Chest', p: 'Premium Arctic Chest' };
+const CH_SELL = { 'tile:glacier': 2, 'fx:icicle': 5, 'theme:polarnight': 12, 'death:avalanche': 30, 'buddy:penguin': 70, 'win:auroraburst': 150, 'frame:cryocore': 350 };
+const CH_TIER_COL = ['#9aa7b4', '#4fd18a', '#4aa8ff', '#b36bff', '#ffb02e', '#ff4f81', '#6ff0ff', '#ff3b3b'];
+const chOnline = () => !!getAuthUser() && !(typeof OFFLINE_MODE !== 'undefined' && OFFLINE_MODE) && !!API_BASE_URL;
+const chAnnounceOn = () => { try { return localStorage.getItem('et_chest_announce') !== '0'; } catch (e) { return true; } };
+function chestSetAnnounce(on) { try { localStorage.setItem('et_chest_announce', on ? '1' : '0'); } catch (e) {} }
+const chNow = () => Date.now() + CHEST.offset;
+const fmtMMSS = ms => { ms = Math.max(0, Math.round(ms / 1000)); return Math.floor(ms / 60) + ':' + String(ms % 60).padStart(2, '0'); };
+const pctTxt = p => String(+Number(p).toFixed(4));
+function chestUserChanged(u) {
+  const b = document.getElementById('mini-admin-btn'); if (b) b.classList.toggle('hidden', !(u && u.unlocked && (u.unlocked.death || []).includes('banhammer')));
+  if (u && u.chests) { CHEST.me = Object.assign({}, CHEST.me, { chestN: u.chests.n, chestP: u.chests.p, opened: u.chests.opened, potions: (u.potions || {}).luck || 0, luckUntil: u.luckUntil || 0, coins: u.coins || 0 }); chestHud(); }
+}
+
+// ---- in-game: icons on chest tiles + picking them up ----
+async function chestPrepare(level) {
+  const id = level && level.id ? String(level.id) : '';
+  const blocked = !id || !chOnline() || (typeof isBattleMode !== 'undefined' && isBattleMode) || (typeof isPlaytesting !== 'undefined' && isPlaytesting) || (typeof replayPlay !== 'undefined' && replayPlay);
+  if (blocked) { chestTiles = null; chestLevel = ''; return; }
+  if (id === chestLevel && chestTiles && Date.now() - chestFetchedAt < 60000) return;
+  chestLevel = id; chestTiles = null;
+  try {
+    const d = await apiRequest('/api/chest/level/' + id, { retry: false, timeout: 10000 });
+    CHEST.offset = (d.now || Date.now()) - Date.now();
+    if (chestLevel !== id) return;
+    chestFetchedAt = Date.now(); chestSlot = d.slot; chestType = d.type || 'n';
+    chestTiles = d.tiles && d.tiles.length ? new Set(d.tiles) : null; chestGot = new Set();
+  } catch (e) { chestTiles = null; }
+}
+function chestOnHit(t) {
+  if (!chestTiles || t.noteIdx === undefined || !chestTiles.has(t.noteIdx) || chestGot.has(t.noteIdx)) return;
+  if ((typeof isBattleMode !== 'undefined' && isBattleMode) || (typeof replayPlay !== 'undefined' && replayPlay)) return;
+  chestGot.add(t.noteIdx);
+  const id = chestLevel, slot = chestSlot, type = chestType;
+  apiRequest('/api/chest/pickup', { method: 'POST', auth: true, body: { levelId: id, slot, tile: t.noteIdx } }).then(d => {
+    if (d.already) return;
+    chestPop(CHEST_NAMES[d.type || type]);
+    CHEST.me = Object.assign({}, CHEST.me, { chestN: d.chestN, chestP: d.chestP });
+  }).catch(e => { if (e && e.message) toast(e.message, 'bad'); });
+}
+function chestPop(name) {
+  const el = document.createElement('div'); el.className = 'chest-pop'; el.textContent = '📦 ' + name + ' found!'; document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1800);
+  for (let i = 0; i < 14; i++) particles.push(new Particle(Math.random() * 360, 560));
+}
+function drawChestIcon(c, x, y, prem, alpha) {
+  const bob = Math.sin(performance.now() / 260 + x) * 2.5, w = 52, h = 34; c.save(); c.globalAlpha = Math.max(0.4, alpha); c.translate(x, y + bob);
+  c.shadowColor = prem ? '#d99bff' : '#9fe8ff'; c.shadowBlur = prem ? 20 + 8 * Math.sin(performance.now() / 180) : 12;
+  const body = prem ? '#e2a91c' : '#8fd3ff', lid = prem ? '#a87a0a' : '#3b8fc4', trim = prem ? '#fff3b0' : '#ffffff';
+  c.lineWidth = 3; c.strokeStyle = '#08121f'; c.lineJoin = 'round';
+  c.fillStyle = body; c.beginPath(); c.roundRect(-w / 2, -h / 2 + 8, w, h - 8, 5); c.fill(); c.shadowBlur = 0; c.stroke();
+  c.fillStyle = lid; c.beginPath(); c.moveTo(-w / 2, -h / 2 + 10); c.quadraticCurveTo(0, -h / 2 - 14, w / 2, -h / 2 + 10); c.closePath(); c.fill(); c.stroke();
+  c.shadowBlur = 0; c.fillStyle = trim; c.fillRect(-w / 2, -h / 2 + 9, w, 3); c.beginPath(); c.roundRect(-5, -h / 2 + 6, 10, 13, 2); c.fill();
+  c.fillStyle = '#222'; c.beginPath(); c.arc(0, -h / 2 + 13, 2, 0, 6.2832); c.fill();
+  if (prem) { c.fillStyle = '#fff'; c.globalAlpha *= 0.5 + 0.5 * Math.sin(performance.now() / 150); c.fillRect(w / 2 - 6, -h / 2 - 2, 3, 9); c.fillRect(w / 2 - 9, -h / 2 + 1, 9, 3); }
+  c.restore();
+}
+
+// ---- polling: countdown, rainbow levels, luck, announcements ----
+async function chestPoll() {
+  if (!API_BASE_URL || (typeof OFFLINE_MODE !== 'undefined' && OFFLINE_MODE) || document.hidden) return;
+  const inPlay = (typeof gameActive !== 'undefined' && gameActive); if (inPlay) return;
+  try {
+    const d = await apiRequest('/api/chest/state?since=' + Math.max(0, CHEST.feedSeen), { auth: !!getAuthUser(), retry: false, timeout: 15000 });
+    CHEST.state = d; CHEST.offset = d.now - Date.now(); if (d.me) CHEST.me = d.me;
+    if (CHEST.feedSeen < 0) CHEST.feedSeen = d.feedSeq;   // first load: don't replay old announcements
+    else for (const ev of d.feed) { if (ev.id > CHEST.feedSeen) { CHEST.feedSeen = ev.id; chestBanner(ev); } }
+    chestMark(); chestHud();
+  } catch (e) {}
+}
+function chestBanner(ev) {
+  if (!chAnnounceOn()) return;
+  const el = document.createElement('div'); el.className = 'chest-banner'; el.innerHTML = `🎉 <b>${esc2(ev.user)}</b> pulled <b>${esc2(ev.item)}</b> <small>(${esc2(ev.tier)} · ${pctTxt(ev.pct)}%)</small> from a ${esc2(ev.chest)}!`;
+  document.body.appendChild(el); setTimeout(() => el.remove(), 7000);
+}
+function chestMark() {
+  const rows = document.querySelectorAll('#browse-levels-menu .song-row[data-level-id]'), sp = (CHEST.state && CHEST.state.spawns) || [];
+  rows.forEach(r => {
+    const hit = sp.find(x => x.id === r.dataset.levelId), has = r.classList.contains('chest-rainbow');
+    if (hit && !has) { r.classList.add('chest-rainbow'); const t = r.querySelector('.song-title'); if (t && !t.querySelector('.chest-tag')) t.insertAdjacentHTML('beforeend', ` <span class="chest-tag ${hit.type === 'p' ? 'prem' : ''}">${hit.type === 'p' ? '💎 PREMIUM CHEST' : '📦 CHEST'}</span>`); }
+    else if (!hit && has) { r.classList.remove('chest-rainbow'); r.querySelectorAll('.chest-tag').forEach(x => x.remove()); }
+  });
+  const hdr = document.querySelector('#browse-levels-menu .header-right');
+  if (hdr && !document.getElementById('chest-timer')) { const s = document.createElement('span'); s.id = 'chest-timer'; hdr.prepend(s); }
+}
+function chestTick() {
+  const st = CHEST.state, tm = document.getElementById('chest-timer');
+  if (st && tm) { const left = st.nextAt - chNow(); tm.textContent = '📦 ' + fmtMMSS(left); tm.title = 'New chest levels in ' + fmtMMSS(left) + ' (they change every 3 minutes)'; if (left <= 0 && Date.now() - (CHEST.lastPoll || 0) > 4000) { CHEST.lastPoll = Date.now(); chestPoll(); } }
+  chestHud();
+  document.querySelectorAll('[data-luck]').forEach(e => { const l = (CHEST.me && CHEST.me.luckUntil || 0) - chNow(); e.textContent = l > 0 ? fmtMMSS(l) : 'off'; });
+}
+function chestHud() {
+  let el = document.getElementById('luck-hud'); const left = (CHEST.me && CHEST.me.luckUntil || 0) - chNow(), inPlay = (typeof gameActive !== 'undefined' && gameActive);
+  if (left > 0 && !inPlay) { if (!el) { el = document.createElement('div'); el.id = 'luck-hud'; document.body.appendChild(el); } el.innerHTML = '🍀 <b>Luck</b> ' + fmtMMSS(left); }
+  else if (el) el.remove();
+}
+setInterval(chestTick, 1000);
+setInterval(chestPoll, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) chestPoll(); });
+document.addEventListener('DOMContentLoaded', () => {
+  const cb = document.getElementById('setting-chest-announce'); if (cb) cb.checked = chAnnounceOn();
+  setTimeout(chestPoll, 1500);
+  const mo = new MutationObserver(() => { clearTimeout(chestMark._t); chestMark._t = setTimeout(chestMark, 120); });
+  const bm = document.getElementById('browse-levels-menu'); if (bm) mo.observe(bm, { childList: true, subtree: true });
+});
+
+// ---- Locker: Chests tab ----
+const lkSell = (kind, id) => { const k = kind + ':' + id; if (CH_SELL[k]) return CH_SELL[k]; const it = XM.data && XM.data.items.find(i => i.key === k); return it ? (it.price ? Math.max(1, Math.round(it.price / 2)) : 20) : 0; };
+function xmChestsHtml(d) {
+  const me = CHEST.me || { chestN: 0, chestP: 0, potions: 0, luckUntil: 0, coins: d.coins, opened: 0 }, luck = me.luckUntil - chNow() > 0;
+  const openRow = (type, have) => [1, 3, 5, 10].map(n => `<button class="btn ${have >= n ? 'pink' : ''}" ${have >= n ? '' : 'disabled'} onclick="chestOpen('${type}',${n})">${n}×</button>`).join('');
+  return `<div class="note center">Chests appear on levels every 3 minutes (look for the <b>rainbow</b> levels in Browse). Hit a 📦 tile to collect it. Duplicates refund 🪙1.</div>
+  <div class="ch-grid">
+    <div class="ch-card"><div class="ch-ico">📦</div><b>Arctic Chest</b><small>You have <b>${me.chestN}</b></small><div class="ch-open">${openRow('n', me.chestN)}</div></div>
+    <div class="ch-card prem"><div class="ch-ico">💎</div><b>Premium Arctic Chest</b><small>You have <b>${me.chestP}</b></small><div class="ch-open">${openRow('p', me.chestP)}</div></div>
+  </div>
+  <div class="ch-card wide"><div class="ch-ico">🧪</div><div style="flex:1;text-align:left"><b>Luck Potion</b> <small>boosts the rare tiers by +25% for 15 min (never the Admin tier)</small><br><small>You have <b>${me.potions}</b> · Luck: <b data-luck>${luck ? fmtMMSS(me.luckUntil - chNow()) : 'off'}</b></small></div>
+    <div class="ch-open"><button class="btn pink" ${me.potions > 0 && !luck ? '' : 'disabled'} onclick="chestPotion('use')">Use</button><button class="btn" ${d.coins >= 15 ? '' : 'disabled'} onclick="chestPotion('buy')">Buy 🪙15</button></div></div>
+  <div class="lk-chips"><button class="${CHEST.showOdds ? 'on' : ''}" onclick="chestToggle('odds')">📊 Odds</button><button class="${CHEST.showHist ? 'on' : ''}" onclick="chestToggle('hist')">🕘 My rolls</button></div>
+  ${CHEST.showOdds ? chestOddsHtml(luck) : ''}${CHEST.showHist ? chestHistHtml() : ''}
+  <div class="note center">Opened so far: <b>${me.opened}</b> · Tip: sell spare items from the 🔒 Locker tab.</div>`;
+}
+async function chestToggle(w) {
+  if (w === 'odds') { CHEST.showOdds = !CHEST.showOdds; if (CHEST.showOdds && !CHEST.odds) { try { CHEST.odds = await apiRequest('/api/chest/odds'); } catch (e) { toast(e.message, 'bad'); } } }
+  else { CHEST.showHist = !CHEST.showHist; if (CHEST.showHist) { try { CHEST.hist = (await apiRequest('/api/chest/history', { auth: true })).rolls; } catch (e) { toast(e.message, 'bad'); } } }
+  renderXmas();
+}
+function chestOddsHtml(luck) {
+  const o = CHEST.odds; if (!o) return '<div class="empty">Loading odds…</div>';
+  const v = (t, i) => { const base = o[t].base[i], l = o[t].lucky[i]; return luck && Math.abs(l - base) > 1e-9 ? `<b>${pctTxt(l)}%</b> 🍀` : pctTxt(base) + '%'; };
+  return `<div class="ch-odds"><table><tr><th>Tier</th><th>Item</th><th>Arctic</th><th>Premium</th></tr>` + o.items.map(it => `<tr style="color:${CH_TIER_COL[it.tier]}"><td>${esc2(o.tiers[it.tier])}</td><td>${esc2(it.name)}</td><td>${v('n', it.tier)}</td><td>${v('p', it.tier)}</td></tr>`).join('') + `</table><small>Each opening is one roll from 0 to 100. Pulls under ${o.announceUnder}% are announced to everyone (turn off in Settings).${luck ? ' Showing your 🍀 Luck odds.' : ''} The Admin Pack contains: Ban Hammer death FX, Unban win FX, Admin Rainbow tiles, Admin Halo frame, Admin Chest buddy and an animated Admin menu, plus the Mini Admin button.</small></div>`;
+}
+function chestHistHtml() {
+  const h = CHEST.hist; if (!h) return '<div class="empty">Loading…</div>'; if (!h.length) return '<div class="empty">No rolls yet - open a chest!</div>';
+  return '<div class="ch-hist">' + h.map(r => `<div class="ch-h" style="border-left-color:${CH_TIER_COL[r.tier]}"><b style="color:${CH_TIER_COL[r.tier]}">${esc2(r.item)}</b> <small>${esc2(r.tierName)} · ${r.chest === 'p' ? 'Premium' : 'Arctic'}${r.lucky ? ' · 🍀' : ''}${r.dupe ? ' · dupe +🪙1' : ''}</small><br><small>rolled <b>${r.roll.toFixed(4)}</b>${r.need === null ? ' — the top tier!' : ` · next tier needed under ${r.need.toFixed(2)} (missed by ${(r.missedBy).toFixed(2)})`}</small></div>`).join('') + '</div>';
+}
+async function chestPotion(act) {
+  if (CHEST.busy) return; CHEST.busy = true;
+  try { const d = await apiRequest('/api/potion/' + act, { method: 'POST', auth: true, body: { kind: 'luck', qty: 1 } }); CHEST.me = d.me; saveAuthSession(getAuthToken(), d.user); if (XM.data) XM.data.coins = d.me.coins; toast(act === 'buy' ? '🧪 Luck Potion bought' : '🍀 Luck is active for 15 minutes!', 'good'); chestHud(); }
+  catch (e) { toast(e.message, 'bad'); } CHEST.busy = false; renderXmas();
+}
+async function chestOpen(type, count) {
+  if (CHEST.busy) return; CHEST.busy = true;
+  try {
+    const d = await apiRequest('/api/chest/open', { method: 'POST', auth: true, body: { type, count } });
+    CHEST.me = d.me; saveAuthSession(getAuthToken(), d.user); if (XM.data) XM.data.coins = d.me.coins;
+    await chestReveal(d);
+  } catch (e) { toast(e.message, 'bad'); }
+  CHEST.busy = false; if (XM.tab === 'chests' || XM.tab === 'locker') { try { XM.data = await apiRequest('/api/xmas/state', { auth: true }); } catch (e) {} renderXmas(); }
+}
+async function chestReveal(d) {
+  const wait = ms => new Promise(r => setTimeout(r, ms)), single = d.results.length === 1;
+  const ov = document.createElement('div'); ov.id = 'chest-open';
+  ov.innerHTML = `<div class="co-wrap"><div class="co-title">${d.type === 'p' ? '💎' : '📦'} ${CHEST_NAMES[d.type]} ×${d.count} ${d.lucky ? '<small>🍀 Luck active</small>' : ''}</div><div class="co-list"></div><div class="co-foot"></div></div>`;
+  document.body.appendChild(ov); const list = ov.querySelector('.co-list'); let skip = false; ov.onclick = () => { skip = true; };
+  let best = -1;
+  for (const r of d.results) {
+    const row = document.createElement('div'); row.className = 'co-row spin' + (single ? ' big' : ''); row.style.setProperty('--tc', CH_TIER_COL[r.tier]);
+    row.innerHTML = `<span class="co-roll">0.0000</span><div class="co-item"><b>…</b><small>rolling</small></div><div class="co-near"></div>`; list.appendChild(row); row.scrollIntoView({ block: 'nearest' });
+    const el = row.querySelector('.co-roll'), dur = skip ? 0 : (single ? 1500 : 360), t0 = performance.now();
+    while (!skip) { const k = Math.min(1, (performance.now() - t0) / dur); el.textContent = (100 * (1 - Math.pow(1 - k, 3)) * (k < 1 ? Math.random() * 0.4 + 0.6 : 1)).toFixed(4); if (k >= 1) break; await wait(45); }
+    el.textContent = r.roll.toFixed(4); row.classList.remove('spin'); row.classList.add('t' + r.tier);
+    row.querySelector('.co-item').innerHTML = `<b>${esc2(r.item.name)}</b><small>${esc2(r.tierName)} · ${pctTxt(r.pct)}% odds${r.dupe ? ' · duplicate → +🪙1' : ' · NEW!'}</small>`;
+    row.querySelector('.co-near').innerHTML = r.need === null ? '👑 THE TOP TIER!' : (r.missedBy < 1 ? '<span class="close">SO CLOSE!</span> ' : '') + `next tier needed under <b>${r.need.toFixed(2)}</b> · missed by <b>${r.missedBy.toFixed(2)}</b>`;
+    if (r.tier > best) best = r.tier;
+    if (r.tier >= 5 && !skip) { try { playEndFx('win', r.tier === 7 ? 'fireworks' : 'giftburst', true); } catch (e) {} }
+    if (!skip) await wait(single ? 500 : 110);
+  }
+  const foot = ov.querySelector('.co-foot'); foot.innerHTML = (d.refund ? `<div>Duplicates refunded <b>🪙${d.refund}</b></div>` : '') + '<button class="btn pink" id="co-done">Done</button>';
+  if (best === 7) foot.insertAdjacentHTML('afterbegin', '<div class="co-admin">👑 ADMIN PACK UNLOCKED! A 🛡 Mini Admin button is now under your profile picture.</div>');
+  ov.onclick = null; await new Promise(res => { document.getElementById('co-done').onclick = res; }); ov.remove();
+}
+async function xmSell(kind, id) {
+  const price = lkSell(kind, id), info = (COSMETIC_INFO[kind] && COSMETIC_INFO[kind][id]) || [id];
+  if (!price || !(await uiConfirm('Sell ' + info[0] + ' for 🪙' + price + '? You can\'t get it back except from chests/shop.', 'Sell', true))) return;
+  try { const d = await apiRequest('/api/locker/sell', { method: 'POST', auth: true, body: { key: kind + ':' + id } }); CHEST.me = d.me; saveAuthSession(getAuthToken(), d.user); XM.data = await apiRequest('/api/xmas/state', { auth: true }); toast('Sold for 🪙' + price, 'good'); }
+  catch (e) { toast(e.message, 'bad'); } renderXmas();
+}
+
+// ---- Mini Admin (Admin Pack): safe, only ever affects your own screen ----
+function openMiniAdmin() {
+  ensureOverlay('mini-admin-menu'); toggleMenu('mini-admin-menu');
+  const u = getAuthUser() || {}, me = CHEST.me || {}, sp = (CHEST.state && CHEST.state.spawns) || [];
+  const eq = (u.cosmetics || {});
+  document.getElementById('mini-admin-menu').innerHTML = `<div class="xm-wrap"><div class="xm-bar"><b>🛡 MINI ADMIN</b><button class="off-btn" onclick="toggleMenu('main-menu')">✕ Close</button></div>
+    <div class="note center">Your Admin Pack toolkit. Everything here only affects <b>your own screen</b> — nothing can touch other players or the game.</div>
+    <div class="panel"><div class="section-title">PREVIEW EFFECTS</div><div class="ch-open"><button class="btn pink" onclick="playEndFx('death','banhammer',true)">🔨 Ban Hammer</button><button class="btn pink" onclick="playEndFx('win','unban',true)">✅ Unban</button><button class="btn" onclick="playEndFx('win','fireworks',true)">🎆 Fireworks</button></div></div>
+    <div class="panel"><div class="section-title">ADMIN LOOK</div><div class="ch-open"><button class="btn pink" onclick="miniAdminEquip(true)">Equip full Admin Pack</button><button class="btn" onclick="miniAdminEquip(false)">Unequip pack</button></div><small>Pack = Ban Hammer, Unban, Rainbow tiles, Halo frame, Chest buddy, Admin Night menu.</small></div>
+    <div class="panel"><div class="section-title">CHEST RADAR</div><div>📦 Chest levels right now: <b>${sp.length}</b> (${sp.filter(x => x.type === 'p').length} premium) · next change in <b id="ma-timer">${CHEST.state ? fmtMMSS(CHEST.state.nextAt - chNow()) : '—'}</b></div><div>Chests in your locker: <b>${me.chestN || 0}</b> + <b>${me.chestP || 0}</b> premium · opened <b>${me.opened || 0}</b> · coins <b>${me.coins || 0}</b></div></div></div>`;
+}
+async function miniAdminEquip(on) {
+  const u = getAuthUser(); if (!u) return;
+  const set = on ? { death: 'banhammer', win: 'unban', tile: 'adminglow', frame: 'adminhalo', buddy: 'adminchest', theme: 'adminnight' } : { death: 'default', win: 'default', tile: 'default', frame: 'none', buddy: 'none', theme: 'default' };
+  try { const d = await apiRequest('/api/profile/cosmetics', { method: 'PATCH', auth: true, body: Object.assign({}, u.cosmetics, set) }); saveAuthSession(getAuthToken(), d.user); applyMenuTheme(d.user); toast(on ? 'Admin Pack equipped 🛡' : 'Admin Pack unequipped', 'good'); }
+  catch (e) { toast(e.message, 'bad'); }
+}
