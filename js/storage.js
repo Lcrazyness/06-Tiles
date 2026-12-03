@@ -82,7 +82,10 @@ function refreshProfileButton() {
 // ---------------------------------------------------------------------------
 // thumbnails etc. come from the server as relative paths
 const mediaUrl = u => (typeof u === 'string' && u.startsWith('/') && typeof API_BASE_URL !== 'undefined') ? API_BASE_URL + u : u;
-async function apiRequest(path, { method = 'GET', body, auth = false, timeout = 45000, retry = true } = {}) {
+// Wake the free server as soon as the page opens, so it is ready by the time you click something.
+try { if (typeof API_BASE_URL !== 'undefined' && API_BASE_URL) fetch(API_BASE_URL + '/api/health', { mode: 'no-cors', cache: 'no-store' }).catch(() => {}); } catch (e) {}
+
+async function apiRequest(path, { method = 'GET', body, auth = false, timeout = 90000, retry = true } = {}) {
   if (!API_BASE_URL) throw new Error('The online server is not configured.');
   if (typeof OFFLINE_MODE !== 'undefined' && OFFLINE_MODE) throw new Error('Offline mode is on.');
   const headers = {};
@@ -96,11 +99,12 @@ async function apiRequest(path, { method = 'GET', body, auth = false, timeout = 
     for (let attempt = 0; ; attempt++) {
       try {
         res = await fetch(API_BASE_URL + path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined, signal: ctrl.signal, cache: (method === 'GET' && !auth) ? 'no-cache' : 'no-store' });
+        if ((res.status === 502 || res.status === 503 || res.status === 504) && method === 'GET' && retry && attempt < 9) throw new Error('waking');
         break;
       } catch (e) {
-        if (e.name === 'AbortError' || method !== 'GET' || !retry || attempt >= 4) throw e;
-        if (attempt === 0 && typeof toast === 'function') toast('Server is waking up… retrying', 'good');
-        await new Promise(r => setTimeout(r, [3000, 5000, 8000, 12000][attempt]));
+        if (e.name === 'AbortError' || method !== 'GET' || !retry || attempt >= 9) throw e;
+        if (attempt === 0 && typeof toast === 'function') toast('Server is waking up… this can take up to a minute', 'good');
+        await new Promise(r => setTimeout(r, [3000, 4000, 5000, 6000, 8000, 8000, 10000, 10000, 12000][attempt]));
       }
     }
   } catch (e) {
