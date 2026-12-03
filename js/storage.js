@@ -82,7 +82,7 @@ function refreshProfileButton() {
 // ---------------------------------------------------------------------------
 // thumbnails etc. come from the server as relative paths
 const mediaUrl = u => (typeof u === 'string' && u.startsWith('/') && typeof API_BASE_URL !== 'undefined') ? API_BASE_URL + u : u;
-async function apiRequest(path, { method = 'GET', body, auth = false, timeout = 45000 } = {}) {
+async function apiRequest(path, { method = 'GET', body, auth = false, timeout = 45000, retry = true } = {}) {
   if (!API_BASE_URL) throw new Error('The online server is not configured.');
   if (typeof OFFLINE_MODE !== 'undefined' && OFFLINE_MODE) throw new Error('Offline mode is on.');
   const headers = {};
@@ -98,7 +98,7 @@ async function apiRequest(path, { method = 'GET', body, auth = false, timeout = 
         res = await fetch(API_BASE_URL + path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined, signal: ctrl.signal, cache: (method === 'GET' && !auth) ? 'no-cache' : 'no-store' });
         break;
       } catch (e) {
-        if (e.name === 'AbortError' || method !== 'GET' || attempt >= 4) throw e;
+        if (e.name === 'AbortError' || method !== 'GET' || !retry || attempt >= 4) throw e;
         if (attempt === 0 && typeof toast === 'function') toast('Server is waking up… retrying', 'good');
         await new Promise(r => setTimeout(r, [3000, 5000, 8000, 12000][attempt]));
       }
@@ -385,10 +385,10 @@ function dataUrlToBlob(url) {
   return new Blob([arr], { type: mime });
 }
 const blobToDataUrl = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
-const MAX_SONG_BYTES = 3 * 1024 * 1024;
+const MAX_SONG_BYTES = 4 * 1024 * 1024;
 async function audioDataUrl(quiet) {
   if (!currentAudioBlob || currentSongId) return null;      // library songs are referenced by id, not uploaded
-  if (currentAudioBlob.size > MAX_SONG_BYTES) { if (!quiet) toast('Your song is over 3 MB, so it is published without music. Shorten or compress it (an MP3 around 96 kbps) to keep it.', 'bad'); return null; }
+  if (currentAudioBlob.size > MAX_SONG_BYTES) { if (!quiet) toast('Your song is over 4 MB, so it is published without music. Shorten or compress it (an MP3 around 96 kbps) to keep it.', 'bad'); return null; }
   return blobToDataUrl(currentAudioBlob);
 }
 async function withAudio(level, quiet) { level.audio = await audioDataUrl(quiet); return level; }
