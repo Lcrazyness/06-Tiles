@@ -103,7 +103,7 @@ async function apiRequest(path, { method = 'GET', body, auth = false, timeout = 
         break;
       } catch (e) {
         if (e.name === 'AbortError' || method !== 'GET' || !retry || attempt >= 9) throw e;
-        if (attempt === 0 && typeof toast === 'function') toast('Server is waking up… this can take up to a minute', 'good');
+        if (attempt === 0 && typeof toast === 'function' && Date.now() - (window._wakeToastAt || 0) > 60000) { window._wakeToastAt = Date.now(); toast('Server is waking up… this can take up to a minute', 'good'); }
         await new Promise(r => setTimeout(r, [3000, 4000, 5000, 6000, 8000, 8000, 10000, 10000, 12000][attempt]));
       }
     }
