@@ -7,7 +7,7 @@
 <title>06 Tiles</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&family=Bebas+Neue&family=Orbitron:wght@400;700&family=Press+Start+2P&family=Pacifico&family=Permanent+Marker&family=Righteous&family=Fredoka:wght@400;700&family=Lobster&family=Audiowide&family=Caveat:wght@400;700&family=Monoton&display=swap">
-<link rel="stylesheet" href="style.css?v=20261130-1">
+<link rel="stylesheet" href="style.css?v=20261201-1">
 </head>
 <body>
 
@@ -49,7 +49,8 @@
 <div id="main-menu" class="overlay">
   <div id="menu-bg-tiles"></div>
   <div class="menu-top">
-    <button class="profile-chip" onclick="openProfileModal()"><span class="avatar" id="profile-chip-avatar">G</span><span id="profile-name-label">Guest</span></button>
+    <div class="mt-left"><button class="profile-chip" onclick="openProfileModal()"><span class="avatar" id="profile-chip-avatar">G</span><span id="profile-name-label">Guest</span></button>
+    <button class="btn btn-ghost mini-admin-btn hidden" id="mini-admin-btn" onclick="openMiniAdmin()">🛡 MINI ADMIN</button></div>
     <button class="icon-btn" onclick="toggleMenu('settings-menu')" aria-label="Settings">⚙</button>
   </div>
   <div class="screen-body home-body">
@@ -87,6 +88,7 @@
     <div class="settings-row"><span>Theme color</span><input type="color" id="primary-color-picker" value="#2d9cf0" onchange="updatePrimaryColor(this.value)"></div>
     <div class="settings-row"><span>Brightness</span><input type="range" id="game-brightness" min="70" max="140" value="100" oninput="updateGameBrightness(this.value)"><b id="game-brightness-value">100%</b></div>
     <div class="settings-row"><span>Sub-frame clicks (CBF)</span><input type="checkbox" id="setting-cbf" checked></div>
+    <div class="settings-row"><span>Show chest pull announcements <small>(rare pulls by other players)</small></span><input type="checkbox" id="setting-chest-announce" checked onchange="chestSetAnnounce(this.checked)"></div>
     <button class="btn btn-ghost" onclick="toggleExtraSettings()">Extra settings <kbd>O</kbd></button>
     <div id="extra-settings-panel" class="panel hidden">
       <div class="settings-row"><span>Show hitboxes</span><input type="checkbox" id="setting-show-hitboxes"></div>
@@ -310,17 +312,17 @@
 <div id="warning-screen" class="hidden"></div>
 
 <script src="js/config.js?v=20261014-2"></script>
-<script src="js/state.js?v=20261130-1"></script>
+<script src="js/state.js?v=20261201-1"></script>
 <script src="js/ui.js?v=20261130-1"></script>
-<script src="js/storage.js?v=20261130-1"></script>
+<script src="js/storage.js?v=20261202-1"></script>
 <script src="js/video.js?v=20261021-1"></script>
-<script src="js/auth.js?v=20261130-1"></script>
-<script src="js/game.js?v=20261130-1"></script>
-<script src="js/editor.js?v=20261130-1"></script>
-<script src="js/browse.js?v=20261126-3"></script>
+<script src="js/auth.js?v=20261201-1"></script>
+<script src="js/game.js?v=20261202-1"></script>
+<script src="js/editor.js?v=20261202-1"></script>
+<script src="js/browse.js?v=20261201-1"></script>
 <script src="js/battle.js?v=20261122-2"></script>
 <script src="js/ranked.js?v=20261122-2"></script>
-<script src="js/event.js?v=20261130-1"></script>
+<script src="js/event.js?v=20261201-1"></script>
 <script src="js/offline.js?v=20261122-2"></script>
 <script src="js/social.js?v=20261022-1"></script>
   <script src="js/main.js?v=20261014-2"></script>
