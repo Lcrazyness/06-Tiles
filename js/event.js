@@ -350,8 +350,8 @@ const chNow = () => Date.now() + CHEST.offset;
 const fmtMMSS = ms => { ms = Math.max(0, Math.round(ms / 1000)); return Math.floor(ms / 60) + ':' + String(ms % 60).padStart(2, '0'); };
 const pctTxt = p => String(+Number(p).toFixed(4));
 function chestUserChanged(u) {
-  const b = document.getElementById('mini-admin-btn'); if (b) b.classList.toggle('hidden', !(u && u.unlocked && (u.unlocked.death || []).includes('banhammer')));
-  if (u && u.chests) { CHEST.me = Object.assign({}, CHEST.me, { chestN: u.chests.n, chestP: u.chests.p, opened: u.chests.opened, potions: (u.potions || {}).luck || 0, luckUntil: u.luckUntil || 0, coins: u.coins || 0 }); chestHud(); }
+  const b = document.getElementById('mini-admin-btn'); if (b) b.classList.toggle('hidden', !(u && ((u.unlocked && (u.unlocked.death || []).includes('banhammer')) || u.isAdmin)));
+  if (u && u.chests) { CHEST.me = Object.assign({}, CHEST.me, { chestN: u.chests.n, chestP: u.chests.p, opened: u.chests.opened, potions: (u.potions || {}).luck || 0, luckUntil: u.luckUntil || 0, coins: u.coins || 0, chestUp: u.chests.up || 0 }); CHEST.me.tileChance = 20 + 5 * Math.min(6, CHEST.me.chestUp); CHEST.me.nextUpCost = [40, 80, 150, 250, 400, 600][CHEST.me.chestUp] || 0; chestHud(); }
 }
 
 // ---- in-game: icons on chest tiles + picking them up ----
@@ -362,7 +362,7 @@ async function chestPrepare(level) {
   if (id === chestLevel && chestTiles && Date.now() - chestFetchedAt < 60000) return;
   chestLevel = id; chestTiles = null;
   try {
-    const d = await apiRequest('/api/chest/level/' + id, { retry: false, timeout: 10000 });
+    const d = await apiRequest('/api/chest/level/' + id, { retry: false, timeout: 10000, auth: !!getAuthUser() });
     CHEST.offset = (d.now || Date.now()) - Date.now();
     if (chestLevel !== id) return;
     chestFetchedAt = Date.now(); chestSlot = d.slot; chestType = d.type || 'n';
@@ -408,6 +408,8 @@ async function chestPoll() {
     if (CHEST.feedSeen < 0) CHEST.feedSeen = d.feedSeq;   // first load: don't replay old announcements
     else for (const ev of d.feed) { if (ev.id > CHEST.feedSeen) { CHEST.feedSeen = ev.id; chestBanner(ev); } }
     chestMark(); chestHud();
+    if (d.rain && d.rain.id !== CHEST.rainSeen && d.rain.until - Date.now() - CHEST.offset > 12000) { CHEST.rainSeen = d.rain.id; chestRain(d.rain); }
+    if (CHEST.lastSlot !== undefined && CHEST.lastSlot !== d.slot) { chestMark(); } CHEST.lastSlot = d.slot;
   } catch (e) {}
 }
 function chestBanner(ev) {
@@ -427,7 +429,7 @@ function chestMark() {
 }
 function chestTick() {
   const st = CHEST.state, tm = document.getElementById('chest-timer');
-  if (st && tm) { const left = st.nextAt - chNow(); tm.textContent = '📦 ' + fmtMMSS(left); tm.title = 'New chest levels in ' + fmtMMSS(left) + ' (they change every 3 minutes)'; if (left <= 0 && Date.now() - (CHEST.lastPoll || 0) > 4000) { CHEST.lastPoll = Date.now(); chestPoll(); } }
+  if (st && tm) { const left = st.nextAt - chNow(); tm.textContent = '📦 ' + fmtMMSS(left); tm.title = 'New chest levels in ' + fmtMMSS(left) + ' (they change every 3 minutes) - tap to skip the wait for 50 coins'; tm.onclick = chestSkip; if (left <= 0 && Date.now() - (CHEST.lastPoll || 0) > 4000) { CHEST.lastPoll = Date.now(); chestPoll(); } }
   chestHud();
   document.querySelectorAll('[data-luck]').forEach(e => { const l = (CHEST.me && CHEST.me.luckUntil || 0) - chNow(); e.textContent = l > 0 ? fmtMMSS(l) : 'off'; });
 }
@@ -458,9 +460,53 @@ function xmChestsHtml(d) {
   </div>
   <div class="ch-card wide"><div class="ch-ico">🧪</div><div style="flex:1;text-align:left"><b>Luck Potion</b> <small>boosts the rare tiers by +25% for 15 min (never the Admin tier)</small><br><small>You have <b>${me.potions}</b> · Luck: <b data-luck>${luck ? fmtMMSS(me.luckUntil - chNow()) : 'off'}</b></small></div>
     <div class="ch-open"><button class="btn pink" ${me.potions > 0 && !luck ? '' : 'disabled'} onclick="chestPotion('use')">Use</button><button class="btn" ${d.coins >= 15 ? '' : 'disabled'} onclick="chestPotion('buy')">Buy 🪙15</button></div></div>
+  <div class="ch-card wide"><div class="ch-ico">🎯</div><div style="flex:1;text-align:left"><b>Tile Odds</b> <small>chance that a tile in a chest level holds a chest (max 20 chests per level)</small><br><small>Now <b>${me.tileChance || 20}%</b>${me.nextUpCost ? ' → next <b>' + ((me.tileChance || 20) + 5) + '%</b>' : ' · <b>MAX</b>'}</small></div>
+    <div class="ch-open"><button class="btn pink" ${me.nextUpCost && d.coins >= me.nextUpCost ? '' : 'disabled'} onclick="chestUpgrade()">${me.nextUpCost ? 'Upgrade 🪙' + me.nextUpCost : 'Maxed'}</button></div></div>
+  <div class="ch-card wide"><div class="ch-ico">⏩</div><div style="flex:1;text-align:left"><b>Skip the wait</b> <small>everyone gets the next set of chest levels right now</small></div>
+    <div class="ch-open"><button class="btn pink" ${d.coins >= 50 ? '' : 'disabled'} onclick="chestSkip()">Skip 🪙50</button></div></div>
   <div class="lk-chips"><button class="${CHEST.showOdds ? 'on' : ''}" onclick="chestToggle('odds')">📊 Odds</button><button class="${CHEST.showHist ? 'on' : ''}" onclick="chestToggle('hist')">🕘 My rolls</button></div>
   ${CHEST.showOdds ? chestOddsHtml(luck) : ''}${CHEST.showHist ? chestHistHtml() : ''}
   <div class="note center">Opened so far: <b>${me.opened}</b> · Tip: sell spare items from the 🔒 Locker tab.</div>`;
+}
+async function chestUpgrade() {
+  if (CHEST.busy) return; CHEST.busy = true;
+  try { const d = await apiRequest('/api/chest/upgrade', { method: 'POST', auth: true, body: {} }); CHEST.me = d.me; saveAuthSession(getAuthToken(), d.user); if (XM.data) XM.data.coins = d.me.coins; chestFetchedAt = 0; toast('🎯 Tile odds are now ' + d.me.tileChance + '%', 'good'); }
+  catch (e) { toast(e.message, 'bad'); } CHEST.busy = false; if (XM.data) renderXmas();
+}
+async function chestSkip() {
+  if (CHEST.busy || !getAuthUser()) { if (!getAuthUser()) toast('Log in to skip.', 'bad'); return; }
+  if (!confirm('Skip the wait for everybody? It costs 50 coins.')) return;
+  CHEST.busy = true;
+  try { const d = await apiRequest('/api/chest/skip', { method: 'POST', auth: true, body: {} }); CHEST.me = d.me; saveAuthSession(getAuthToken(), d.user); if (XM.data) XM.data.coins = d.me.coins; chestFetchedAt = 0; toast('⏩ New chest levels!', 'good'); await chestPoll(); }
+  catch (e) { toast(e.message, 'bad'); } CHEST.busy = false; if (XM.data) renderXmas();
+}
+// ---- chest rain (an admin made chests fall on every screen: tap them) ----
+const rainImg = {};
+function chestRainImg(prem) {
+  if (rainImg[prem]) return rainImg[prem];
+  const c = document.createElement('canvas'); c.width = 96; c.height = 72; const x = c.getContext('2d'); drawChestIcon(x, 48, 38, prem, 1);
+  return (rainImg[prem] = c.toDataURL());
+}
+function chestRain(ev) {
+  if (typeof OFFLINE_MODE !== 'undefined' && OFFLINE_MODE) return;
+  const left = Math.max(5000, ev.until - chNow() - 6000), prem = ev.type === 'p', host = document.createElement('div'); host.className = 'chest-rain-host'; document.body.appendChild(host);
+  const banner = document.createElement('div'); banner.className = 'chest-banner'; banner.textContent = (prem ? '💎 Premium chests' : '📦 Chests') + ' are falling! Tap them!'; document.body.appendChild(banner); setTimeout(() => banner.remove(), 5000);
+  for (let i = 0; i < ev.n; i++) {
+    const fall = 5000 + Math.random() * 3000, delay = Math.random() * Math.max(0, left - fall - 500);
+    setTimeout(() => {
+      const im = document.createElement('img'); im.className = 'chest-rain'; im.src = chestRainImg(prem); im.style.left = (4 + Math.random() * 84) + 'vw'; im.style.transitionDuration = (fall / 1000) + 's'; im.draggable = false;
+      host.appendChild(im);
+      requestAnimationFrame(() => requestAnimationFrame(() => { im.style.top = '110vh'; }));
+      let done = false;
+      const fin = () => { done = true; im.remove(); };
+      im.addEventListener('pointerdown', e => {
+        e.preventDefault(); if (done) return; fin();
+        apiRequest('/api/chest/rain/claim', { method: 'POST', auth: true, body: { id: ev.id, i } }).then(d => { if (d.already) return; chestPop(CHEST_NAMES[d.type || ev.type]); CHEST.me = Object.assign({}, CHEST.me, { chestN: d.chestN, chestP: d.chestP }); }).catch(e2 => { if (e2 && e2.message) toast(e2.message, 'bad'); });
+      });
+      setTimeout(() => { if (!done) fin(); }, fall + 400);
+    }, delay);
+  }
+  setTimeout(() => host.remove(), left + 2000);
 }
 async function chestToggle(w) {
   if (w === 'odds') { CHEST.showOdds = !CHEST.showOdds; if (CHEST.showOdds && !CHEST.odds) { try { CHEST.odds = await apiRequest('/api/chest/odds'); } catch (e) { toast(e.message, 'bad'); } } }
@@ -528,8 +574,20 @@ function openMiniAdmin() {
     <div class="note center">Your Admin Pack toolkit. Everything here only affects <b>your own screen</b> — nothing can touch other players or the game.</div>
     <div class="panel"><div class="section-title">PREVIEW EFFECTS</div><div class="ch-open"><button class="btn pink" onclick="playEndFx('death','banhammer',true)">🔨 Ban Hammer</button><button class="btn pink" onclick="playEndFx('win','unban',true)">✅ Unban</button><button class="btn" onclick="playEndFx('win','fireworks',true)">🎆 Fireworks</button></div></div>
     <div class="panel"><div class="section-title">ADMIN LOOK</div><div class="ch-open"><button class="btn pink" onclick="miniAdminEquip(true)">Equip full Admin Pack</button><button class="btn" onclick="miniAdminEquip(false)">Unequip pack</button></div><small>Pack = Ban Hammer, Unban, Rainbow tiles, Halo frame, Chest buddy, Admin Night menu.</small></div>
+    ${u.isAdmin ? `<div class="panel"><div class="section-title">ADMIN CHEST TOOLS</div>
+      <div class="ch-open" style="flex-wrap:wrap"><input id="ca-user" placeholder="Player name" maxlength="20" style="width:130px"><select id="ca-type"><option value="n">Arctic</option><option value="p">Premium</option></select><input id="ca-amt" type="number" value="1" style="width:70px"><button class="btn pink" onclick="chAdminGive(1)">Give</button><button class="btn" onclick="chAdminGive(-1)">Remove</button></div>
+      <div class="ch-open" style="flex-wrap:wrap;margin-top:8px"><input id="ca-level" placeholder="Level name" maxlength="60" style="width:150px"><select id="ca-stype"><option value="n">Arctic</option><option value="p">Premium</option></select><input id="ca-scount" type="number" value="5" min="1" max="20" style="width:60px"><button class="btn pink" onclick="chAdminSpawn()">Spawn chests on level</button></div>
+      <div class="ch-open" style="flex-wrap:wrap;margin-top:8px"><select id="ca-rtype"><option value="n">Arctic</option><option value="p">Premium</option></select><input id="ca-rcount" type="number" value="10" min="1" max="30" style="width:60px"><button class="btn pink" onclick="chAdminRain()">🌧 Chest rain on every screen</button></div>
+      <small>Spawned chests stay for 10 minutes. Rain: everybody online sees chests fall (within ~30 s) and can tap each one once.</small></div>` : ''}
     <div class="panel"><div class="section-title">CHEST RADAR</div><div>📦 Chest levels right now: <b>${sp.length}</b> (${sp.filter(x => x.type === 'p').length} premium) · next change in <b id="ma-timer">${CHEST.state ? fmtMMSS(CHEST.state.nextAt - chNow()) : '—'}</b></div><div>Chests in your locker: <b>${me.chestN || 0}</b> + <b>${me.chestP || 0}</b> premium · opened <b>${me.opened || 0}</b> · coins <b>${me.coins || 0}</b></div></div></div>`;
 }
+async function chAdminCall(path, body, okMsg) {
+  try { const d = await apiRequest(path, { method: 'POST', auth: true, body }); toast(okMsg(d), 'good'); chestPoll(); return d; } catch (e) { toast(e.message, 'bad'); }
+}
+const caVal = id => (document.getElementById(id) || {}).value;
+function chAdminGive(sign) { chAdminCall('/api/admin/chest/give', { username: caVal('ca-user'), type: caVal('ca-type'), amount: sign * Math.abs(Number(caVal('ca-amt')) || 0) }, d => d.username + ' now has ' + d.chestN + ' Arctic / ' + d.chestP + ' Premium'); }
+function chAdminSpawn() { chAdminCall('/api/admin/chest/spawn', { name: caVal('ca-level'), type: caVal('ca-stype'), count: Number(caVal('ca-scount')) || 5, minutes: 10 }, d => d.tiles + ' chests placed on ' + d.level); }
+function chAdminRain() { chAdminCall('/api/admin/chest/rain', { type: caVal('ca-rtype'), count: Number(caVal('ca-rcount')) || 10 }, d => 'Chest rain started (' + d.n + ' chests)'); }
 async function miniAdminEquip(on) {
   const u = getAuthUser(); if (!u) return;
   const set = on ? { death: 'banhammer', win: 'unban', tile: 'adminglow', frame: 'adminhalo', buddy: 'adminchest', theme: 'adminnight' } : { death: 'default', win: 'default', tile: 'default', frame: 'none', buddy: 'none', theme: 'default' };
