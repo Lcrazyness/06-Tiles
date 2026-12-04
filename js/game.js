@@ -1072,8 +1072,9 @@ function pressLane(laneIndex) {
     nearestY += speed * subFrameDt;
   }
   let ok;
-  if (strictMode) ok = !!target && target.y >= nearestAll.y - 3;      // STRICT: you must hit tile 1 before tile 2, no skipping
-  else ok = !!target && (target === nearest || targetY >= nearestY - TILE_H * 0.85);
+  const chordPx = Math.max(3, speed * 60 * 0.07);               // tiles within ~70 ms of each other are one chord: any order, fingers never land at exactly the same instant
+  if (strictMode) ok = !!target && target.y >= nearestAll.y - chordPx;      // STRICT: you must hit tile 1 before tile 2, no skipping (a chord counts as one tile)
+  else ok = !!target && (target === nearest || targetY >= nearestY - Math.max(TILE_H * 0.85, chordPx));
   if (ok && target.tapsLeft > 1) {              // multi-tap tile: every tap counts, the last one clears it
     target.tapsLeft--; score += 10;
     if (rec) rec.h.push([Math.round(customPlayTime * 1000), target.noteIdx === undefined ? -1 : target.noteIdx, laneIndex]);
