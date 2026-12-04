@@ -614,3 +614,31 @@ body.mt-adminnight #menu-bg-tiles{filter:hue-rotate(-40deg) saturate(1.6)}
 .chest-rain-host{position:fixed;inset:0;z-index:150;pointer-events:none;overflow:hidden}
 .chest-rain{position:absolute;top:-90px;width:84px;height:63px;pointer-events:auto;cursor:pointer;transition-property:top;transition-timing-function:linear;filter:drop-shadow(0 0 10px rgba(150,220,255,.9));touch-action:manipulation;user-select:none;-webkit-user-drag:none}
 #chest-timer{cursor:pointer}
+
+/* ---- 06-Token menu ---- */
+#mini-admin-menu{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;align-items:stretch;background:radial-gradient(1200px 600px at 50% -10%,#3a0612 0%,#12040a 55%,#07020a 100%)}
+.tk-wrap{width:100%;max-width:560px;margin:0 auto;padding:12px 12px 48px;display:flex;flex-direction:column;gap:12px;flex:0 0 auto}
+.tk-hero{position:relative;overflow:hidden;border-radius:18px;padding:22px 16px 18px;text-align:center;background:linear-gradient(135deg,#5a0a1c,#b3122e 45%,#ffb347);border:1px solid rgba(255,215,106,.55);box-shadow:0 10px 30px rgba(200,16,46,.35),inset 0 0 40px rgba(0,0,0,.25)}
+.tk-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.28) 50%,transparent 65%);transform:translateX(-120%);animation:tkShine 4.2s ease-in-out infinite}
+@keyframes tkShine{60%,100%{transform:translateX(120%)}}
+.tk-ring{position:absolute;left:50%;top:-70px;width:220px;height:220px;margin-left:-110px;border-radius:50%;border:2px dashed rgba(255,255,255,.25);animation:tkSpin 24s linear infinite}
+@keyframes tkSpin{to{transform:rotate(360deg)}}
+.tk-title{position:relative;font-size:32px;font-weight:900;letter-spacing:.18em;color:#fff;text-shadow:0 2px 0 #7a0016,0 0 22px rgba(255,215,106,.8)}
+.tk-sub{position:relative;font-size:12px;letter-spacing:.12em;color:#ffe9b8;text-transform:uppercase;margin-top:2px}
+.tk-x{position:absolute;right:10px;top:10px;z-index:2}
+.tk-note{text-align:center;font-size:12px;color:#d9b8c0;line-height:1.5}
+.tk-card{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.03));border:1px solid rgba(255,120,140,.28);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.tk-h{font-size:12px;font-weight:900;letter-spacing:.14em;color:#ffd76a;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tk-badge{font-size:11px;letter-spacing:.04em;font-weight:800;padding:2px 10px;border-radius:12px;background:rgba(255,215,106,.15);border:1px solid rgba(255,215,106,.5);color:#ffe9b8}
+.tk-badge:empty{display:none}
+.tk-card input[type=text],.tk-card input:not([type]),.tk-card input[list]{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:#fff;font-size:14px;outline:none}
+.tk-card input:focus{border-color:#ffd76a;box-shadow:0 0 0 3px rgba(255,215,106,.18)}
+.tk-row{display:flex;gap:8px;align-items:stretch}.tk-row input{flex:1;min-width:0}.tk-row .btn{flex:0 0 auto;white-space:nowrap}
+.tk-prev{display:flex;gap:8px;align-items:center;font-size:12px;color:#e8cfd5;cursor:pointer}
+.tk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tk-fx{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.03));color:#fff;font-size:11px;font-weight:800;cursor:pointer;transition:transform .12s,border-color .12s,box-shadow .12s}
+.tk-fx span{font-size:22px;line-height:1}
+.tk-fx:hover{transform:translateY(-2px);border-color:#ffd76a;box-shadow:0 6px 14px rgba(255,59,59,.3)}.tk-fx:active{transform:scale(.96)}
+.tk-small{font-size:11px;color:#b9959e;line-height:1.4}.tk-small b{color:#ffd76a}
+.token-banner{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:210;max-width:90vw;text-align:center;padding:10px 18px;border-radius:14px;color:#fff;font-size:14px;line-height:1.35;background:linear-gradient(135deg,rgba(110,8,26,.96),rgba(30,4,24,.96));border:1px solid #ffd76a;box-shadow:0 0 22px rgba(255,59,59,.55);animation:tkIn .35s ease-out}
+@keyframes tkIn{from{opacity:0;transform:translate(-50%,-14px)}to{opacity:1;transform:translate(-50%,0)}}
