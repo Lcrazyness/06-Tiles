@@ -610,3 +610,7 @@ body.mt-adminnight #menu-bg-tiles{filter:hue-rotate(-40deg) saturate(1.6)}
 .frame-adminhalo::before{content:'';position:absolute;inset:-7px;border-radius:inherit;border:4px solid transparent;background:conic-gradient(from 0deg,#ff3b3b,#ffd76a,#fff,#ff3b3b,#ffd76a,#ff3b3b) border-box;-webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0);mask-composite:exclude;animation:fgSpin 2.2s linear infinite;pointer-events:none;z-index:2}
 .frame-adminhalo:not(.buddy)::after{content:'🛡';position:absolute;left:50%;top:-34%;font-size:.6em;transform:translateX(-50%);animation:fgBob 1.4s ease-in-out infinite;pointer-events:none;z-index:3}
 .buddy-penguin::after{content:'🐧'}.buddy-adminchest::after{content:'🧰';animation:fgBob 1.4s ease-in-out infinite;filter:drop-shadow(0 0 6px #ffd76a)}
+
+.chest-rain-host{position:fixed;inset:0;z-index:150;pointer-events:none;overflow:hidden}
+.chest-rain{position:absolute;top:-90px;width:84px;height:63px;pointer-events:auto;cursor:pointer;transition-property:top;transition-timing-function:linear;filter:drop-shadow(0 0 10px rgba(150,220,255,.9));touch-action:manipulation;user-select:none;-webkit-user-drag:none}
+#chest-timer{cursor:pointer}
