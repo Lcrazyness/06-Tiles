@@ -62,6 +62,8 @@ async function connectBattle() {
   s.on('globe_tap', d => { if (globeOn) globeGhosts.set(d.name, { idx: d.idx, lane: d.lane, ts: performance.now(), pct: d.idx / Math.max(1, pendingTiles.length) }); });
   s.on('globe_presence', d => { globePresence.count = d.count; });
   s.on('announcement', d => uiAlert(d.message, '📢 Announcement'));
+  s.on('token_fx', d => { if (typeof tokenOnFx === 'function') tokenOnFx(d); });
+  s.on('token_say', d => { if (typeof tokenOnSay === 'function') tokenOnSay(d); });
   s.on('news_posted', d => { if (typeof onNewsPosted === 'function') onNewsPosted(d); });
   s.on('settings_changed', d => { if (d.maxBpm) maxBpm = d.maxBpm; showAnnouncement(d.announcement); });
   s.on('elo_change', d => toast('Battle rating ' + (d.delta >= 0 ? '+' : '') + d.delta, d.delta >= 0 ? 'good' : 'bad'));
