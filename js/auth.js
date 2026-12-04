@@ -222,6 +222,7 @@ function statsGridHtml(st, u) {
     <div class="stat-card"><span>BEST SCORE</span><b>${n(st.bestScore)}</b></div>
     <div class="stat-card"><span>TOTAL SCORE</span><b>${n(st.totalScore)}</b></div>
     <div class="stat-card"><span>NOTES HIT</span><b>${n(st.totalNotesHit)}</b></div>
+    <div class="stat-card"><span>CHESTS OPENED</span><b>${n(st.chestsOpened)}</b></div>
     <div class="stat-card"><span>BATTLE WIN RATE</span><b>${formatBattleWinRate(st)}</b></div></div>` + difficultyBeatenHtml(u) +
     xpPanelHtml(u) + achievementsHtml(u) + '<div class="note center">Games, score and notes only count levels played from Browse (not your own levels).</div>';
 }
