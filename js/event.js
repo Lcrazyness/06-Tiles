@@ -350,7 +350,7 @@ const chNow = () => Date.now() + CHEST.offset;
 const fmtMMSS = ms => { ms = Math.max(0, Math.round(ms / 1000)); return Math.floor(ms / 60) + ':' + String(ms % 60).padStart(2, '0'); };
 const pctTxt = p => String(+Number(p).toFixed(4));
 function chestUserChanged(u) {
-  const b = document.getElementById('mini-admin-btn'); if (b) b.classList.toggle('hidden', !(u && ((u.unlocked && (u.unlocked.death || []).includes('banhammer')) || u.isAdmin)));
+  const b = document.getElementById('mini-admin-btn'); if (b) b.classList.toggle('hidden', !(u && ((u.unlocked && (u.unlocked.death || []).includes('banhammer')))));
   if (u && u.chests) { CHEST.me = Object.assign({}, CHEST.me, { chestN: u.chests.n, chestP: u.chests.p, opened: u.chests.opened, potions: (u.potions || {}).luck || 0, luckUntil: u.luckUntil || 0, coins: u.coins || 0, chestUp: u.chests.up || 0 }); CHEST.me.tileChance = 20 + 5 * Math.min(6, CHEST.me.chestUp); CHEST.me.nextUpCost = [40, 80, 150, 250, 400, 600][CHEST.me.chestUp] || 0; chestHud(); }
 }
 
@@ -578,7 +578,7 @@ function openMiniAdmin() {
   ensureOverlay('mini-admin-menu'); toggleMenu('mini-admin-menu');
   const u = getAuthUser() || {};
   document.getElementById('mini-admin-menu').innerHTML = `<div class="tk-wrap">
-    <div class="tk-hero"><div class="tk-ring"></div><div class="tk-title">06-TOKEN</div><div class="tk-sub">${u.isAdmin ? 'Admin' : 'Pack owner'} toolkit · ${esc2(u.username || '')}</div><button class="off-btn tk-x" onclick="toggleMenu('main-menu')">✕ Close</button></div>
+    <div class="tk-hero"><div class="tk-ring"></div><div class="tk-title">06-TOKEN</div><div class="tk-sub">Pack owner toolkit · ${esc2(u.username || '')}</div><button class="off-btn tk-x" onclick="toggleMenu('main-menu')">✕ Close</button></div>
     <div class="tk-note">Play effects on other players' screens and send short messages. <b>No stats, coins or chests</b> — just show.</div>
     <div class="tk-card"><div class="tk-h">🎯 TARGET PLAYER <span class="tk-badge" id="tk-left"></span></div>
       <div class="tk-row"><input id="tk-user" list="tk-online" placeholder="Pick or type a player (online)" maxlength="20" autocomplete="off"><button class="btn" onclick="tkRefresh()">↻</button></div><datalist id="tk-online"></datalist>
