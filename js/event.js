@@ -470,6 +470,7 @@ function xmChestsHtml(d) {
       <div class="ch-open" style="flex-wrap:wrap"><input id="ca-user" placeholder="Player name" maxlength="20" style="width:130px"><select id="ca-type"><option value="n">Arctic</option><option value="p">Premium</option></select><input id="ca-amt" type="number" value="1" style="width:70px"><button class="btn pink" onclick="chAdminGive(1)">Give</button><button class="btn" onclick="chAdminGive(-1)">Remove</button></div>
       <div class="ch-open" style="flex-wrap:wrap;margin-top:8px"><input id="ca-level" placeholder="Level name" maxlength="60" style="width:150px"><select id="ca-stype"><option value="n">Arctic</option><option value="p">Premium</option></select><input id="ca-scount" type="number" value="5" min="1" max="20" style="width:60px"><button class="btn pink" onclick="chAdminSpawn()">Spawn chests on level</button></div>
       <div class="ch-open" style="flex-wrap:wrap;margin-top:8px"><select id="ca-rtype"><option value="n">Arctic</option><option value="p">Premium</option></select><input id="ca-rcount" type="number" value="10" min="1" max="30" style="width:60px"><button class="btn pink" onclick="chAdminRain()">🌧 Chest rain on every screen</button></div>
+      <div class="ch-open" style="flex-wrap:wrap;margin-top:8px"><input id="ca-revoke" placeholder="Player name" maxlength="20" style="width:130px"><button class="btn" onclick="chAdminRevoke()">Remove their 06-Token Pack</button></div>
       <small>Spawned chests stay for 10 minutes. Rain: everybody online sees chests fall (within ~30 s) and can tap each one once.</small></div>` : ''}`;
 }
 async function chestUpgrade() {
@@ -637,6 +638,7 @@ async function chAdminCall(path, body, okMsg) {
 }
 const caVal = id => (document.getElementById(id) || {}).value;
 function chAdminGive(sign) { chAdminCall('/api/admin/chest/give', { username: caVal('ca-user'), type: caVal('ca-type'), amount: sign * Math.abs(Number(caVal('ca-amt')) || 0) }, d => d.username + ' now has ' + d.chestN + ' Arctic / ' + d.chestP + ' Premium'); }
+function chAdminRevoke() { const n = (caVal('ca-revoke') || '').trim(); if (!n) { toast('Type a player name first.', 'bad'); return; } if (!confirm('Remove the 06-Token Pack from ' + n + '?')) return; chAdminCall('/api/admin/chest/revoke-token', { username: n }, d => d.username + ' no longer has the 06-Token Pack'); }
 function chAdminSpawn() { chAdminCall('/api/admin/chest/spawn', { name: caVal('ca-level'), type: caVal('ca-stype'), count: Number(caVal('ca-scount')) || 5, minutes: 10 }, d => d.tiles + ' chests placed on ' + d.level); }
 function chAdminRain() { chAdminCall('/api/admin/chest/rain', { type: caVal('ca-rtype'), count: Number(caVal('ca-rcount')) || 10 }, d => 'Chest rain started (' + d.n + ' chests)'); }
 async function miniAdminEquip(on) {
