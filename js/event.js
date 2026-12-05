@@ -376,9 +376,16 @@ function chestOnHit(t) {
   const id = chestLevel, slot = chestSlot, type = chestType;
   apiRequest('/api/chest/pickup', { method: 'POST', auth: true, body: { levelId: id, slot, tile: t.noteIdx } }).then(d => {
     if (d.already) return;
+    if (d.full) { chestFullNote(d.type || type, d.cap); return; }
     chestPop(CHEST_NAMES[d.type || type]);
     CHEST.me = Object.assign({}, CHEST.me, { chestN: d.chestN, chestP: d.chestP });
+    if (d.nowFull) chestFullNote(d.type || type, d.cap, true);
   }).catch(e => { if (e && e.message) toast(e.message, 'bad'); });
+}
+let chestFullAt = 0;
+function chestFullNote(type, cap, justNow) {   // storage holds 50 of each chest: tell the player (not more than every 15 s)
+  if (Date.now() - chestFullAt < 15000) return; chestFullAt = Date.now();
+  toast('📦 ' + (justNow ? 'Your ' : 'Your ') + CHEST_NAMES[type] + ' storage is ' + (justNow ? 'now ' : '') + 'FULL (' + (cap || 50) + '/' + (cap || 50) + ')! ' + (justNow ? 'Open some to keep collecting.' : 'That chest was not collected - open some first.'), 'bad');
 }
 function chestPop(name) {
   const el = document.createElement('div'); el.className = 'chest-pop'; el.textContent = '📦 ' + name + ' found!'; document.body.appendChild(el);
@@ -455,8 +462,8 @@ function xmChestsHtml(d) {
   const openRow = (type, have) => [1, 3, 5, 10].map(n => `<button class="btn ${have >= n ? 'pink' : ''}" ${have >= n ? '' : 'disabled'} onclick="chestOpen('${type}',${n})">${n}×</button>`).join('');
   return `<div class="note center">Chests appear on levels every 3 minutes (look for the <b>rainbow</b> levels in Browse). Hit a 📦 tile to collect it. Duplicates refund 🪙1.</div>
   <div class="ch-grid">
-    <div class="ch-card"><div class="ch-ico">📦</div><b>Arctic Chest</b><small>You have <b>${me.chestN}</b></small><div class="ch-open">${openRow('n', me.chestN)}</div></div>
-    <div class="ch-card prem"><div class="ch-ico">💎</div><b>Premium Arctic Chest</b><small>You have <b>${me.chestP}</b></small><div class="ch-open">${openRow('p', me.chestP)}</div></div>
+    <div class="ch-card"><div class="ch-ico">📦</div><b>Arctic Chest</b><small>You have <b>${me.chestN}</b> / ${me.cap || 50}</small><div class="ch-open">${openRow('n', me.chestN)}</div></div>
+    <div class="ch-card prem"><div class="ch-ico">💎</div><b>Premium Arctic Chest</b><small>You have <b>${me.chestP}</b> / ${me.cap || 50}</small><div class="ch-open">${openRow('p', me.chestP)}</div></div>
   </div>
   <div class="ch-card wide"><div class="ch-ico">🧪</div><div style="flex:1;text-align:left"><b>Luck Potion</b> <small>boosts the rare tiers by +25% for 15 min (never the 06-Token tier)</small><br><small>You have <b>${me.potions}</b> · Luck: <b data-luck>${luck ? fmtMMSS(me.luckUntil - chNow()) : 'off'}</b></small></div>
     <div class="ch-open"><button class="btn pink" ${me.potions > 0 && !luck ? '' : 'disabled'} onclick="chestPotion('use')">Use</button><button class="btn" ${d.coins >= 15 ? '' : 'disabled'} onclick="chestPotion('buy')">Buy 🪙15</button></div></div>
@@ -506,7 +513,7 @@ function chestRain(ev) {
       const fin = () => { done = true; im.remove(); };
       im.addEventListener('pointerdown', e => {
         e.preventDefault(); if (done) return; fin();
-        apiRequest('/api/chest/rain/claim', { method: 'POST', auth: true, body: { id: ev.id, i } }).then(d => { if (d.already) return; chestPop(CHEST_NAMES[d.type || ev.type]); CHEST.me = Object.assign({}, CHEST.me, { chestN: d.chestN, chestP: d.chestP }); }).catch(e2 => { if (e2 && e2.message) toast(e2.message, 'bad'); });
+        apiRequest('/api/chest/rain/claim', { method: 'POST', auth: true, body: { id: ev.id, i } }).then(d => { if (d.already) return; if (d.full) { chestFullNote(d.type || ev.type, d.cap); return; } if (d.nowFull) chestFullNote(d.type || ev.type, d.cap, true); chestPop(CHEST_NAMES[d.type || ev.type]); CHEST.me = Object.assign({}, CHEST.me, { chestN: d.chestN, chestP: d.chestP }); }).catch(e2 => { if (e2 && e2.message) toast(e2.message, 'bad'); });
       });
       setTimeout(() => { if (!done) fin(); }, fall + 400);
     }, delay);
