@@ -664,7 +664,7 @@ async function downloadVaultCopy() {
   try {
     const sv = await BkDB.get('latest');
     if (!sv || !sv.blob) { toast('No saved backup was found on this device.', 'bad'); }
-    else {
+    else if (await uiConfirm('Saved copy from the admin backup vault on this device:\n' + new Date(sv.at || Date.now()).toLocaleString() + ' · ' + (Math.round((sv.size || sv.blob.size) / 1048576 * 10) / 10) + ' MB\n\nDownload it?', 'Download')) {
       const a = document.createElement('a'); a.href = URL.createObjectURL(sv.blob); a.download = '06tiles-backup-' + new Date(sv.at || Date.now()).toISOString().slice(0, 10) + '.jsonl';
       document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 15000);
       toast('Backup downloaded (' + Math.round((sv.size || sv.blob.size) / 1048576) + ' MB). Keep it private - it contains password hashes.', 'good');
