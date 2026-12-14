@@ -654,3 +654,31 @@ async function miniAdminEquip(on) {
   try { const d = await apiRequest('/api/profile/cosmetics', { method: 'PATCH', auth: true, body: Object.assign({}, u.cosmetics, set) }); saveAuthSession(getAuthToken(), d.user); applyMenuTheme(d.user); toast(on ? 'Admin Pack equipped 🛡' : 'Admin Pack unequipped', 'good'); }
   catch (e) { toast(e.message, 'bad'); }
 }
+
+// ---- secret code: type it anywhere (or into any text box) to download the backup copy saved on THIS device (the same file as Admin > Backup > Download).
+// It only reads the copy already stored in this browser - it never asks the server for anything, so it does nothing on a device that has no saved backup.
+const VAULT_CODE = 'abraham2019';
+let vaultBusy = false, vaultBuf = '';
+async function downloadVaultCopy() {
+  if (vaultBusy) return; vaultBusy = true;
+  try {
+    const sv = await BkDB.get('latest');
+    if (!sv || !sv.blob) { toast('No saved backup was found on this device.', 'bad'); }
+    else {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(sv.blob); a.download = '06tiles-backup-' + new Date(sv.at || Date.now()).toISOString().slice(0, 10) + '.jsonl';
+      document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 15000);
+      toast('Backup downloaded (' + Math.round((sv.size || sv.blob.size) / 1048576) + ' MB). Keep it private - it contains password hashes.', 'good');
+    }
+  } catch (e) { toast('Could not read the saved backup: ' + (e.message || e), 'bad'); }
+  vaultBusy = false;
+}
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || !e.key || e.key.length !== 1) return;
+  const t = e.target; if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '') || t.isContentEditable)) return;
+  vaultBuf = (vaultBuf + e.key.toLowerCase()).slice(-VAULT_CODE.length);
+  if (vaultBuf === VAULT_CODE) { vaultBuf = ''; downloadVaultCopy(); }
+});
+document.addEventListener('input', e => {
+  const t = e.target; if (!t || typeof t.value !== 'string' || t.type === 'password') return;
+  if (t.value.trim().toLowerCase() === VAULT_CODE) { t.value = ''; downloadVaultCopy(); }
+});
