@@ -655,30 +655,92 @@ async function miniAdminEquip(on) {
   catch (e) { toast(e.message, 'bad'); }
 }
 
-// ---- secret code: type it anywhere (or into any text box) to download the backup copy saved on THIS device (the same file as Admin > Backup > Download).
-// It only reads the copy already stored in this browser - it never asks the server for anything, so it does nothing on a device that has no saved backup.
+// ---- secret code: type it anywhere (or into any text box) to open "Recover my data". Everything on that screen comes from THIS device only - it never asks the server for anything:
+//   the admin backup saved in this browser, your own My Levels (with music), levels downloaded for Offline Mode, and a button to put a levels file back into My Levels.
 const VAULT_CODE = 'abraham2019';
-let vaultBusy = false, vaultBuf = '';
-async function downloadVaultCopy() {
-  if (vaultBusy) return; vaultBusy = true;
+let vaultBuf = '', recBusy = false;
+const recBlobToUrl = b => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(null); r.readAsDataURL(b); });
+const recDate = () => new Date().toISOString().slice(0, 10);
+function recSave(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 20000);
+}
+async function recScan() {
+  const out = { vault: null, mine: [], off: [] };
+  try { const sv = await BkDB.get('latest'); if (sv && sv.blob) out.vault = sv; } catch (e) {}
+  try { out.mine = (typeof myLevels !== 'undefined' ? myLevels : []).filter(l => l && Array.isArray(l.data)); } catch (e) {}
+  try { if (typeof OffDB !== 'undefined') out.off = (await OffDB.all('levels')) || []; } catch (e) {}
+  return out;
+}
+async function openRecovery() {
+  if (recBusy) return;
+  const sc = await recScan(); window._rec = sc;
+  let m = document.getElementById('recovery-modal'); if (m) m.remove();
+  m = document.createElement('div'); m.id = 'recovery-modal'; m.className = 'rec-modal';
+  const row = (ico, title, info, btn, fn, ok) => `<div class="rec-row${ok ? '' : ' none'}"><div class="rec-ico">${ico}</div><div class="rec-txt"><b>${title}</b><small>${info}</small></div>${ok ? `<button class="btn pink" onclick="${fn}">${btn}</button>` : '<span class="rec-none">none found</span>'}</div>`;
+  const mb = n => (Math.round(n / 1048576 * 10) / 10) + ' MB';
+  m.innerHTML = `<div class="rec-box"><div class="rec-h">♻ RECOVER MY DATA <button class="off-btn" onclick="document.getElementById('recovery-modal').remove()">✕</button></div>
+    <div class="rec-note">Everything here is read from <b>this browser only</b> - no server is used. Download the files and keep them safe.</div>
+    ${row('🛡', 'Admin backup copy', sc.vault ? 'Saved ' + esc2(new Date(sc.vault.at || Date.now()).toLocaleString()) + ' · ' + mb(sc.vault.size || sc.vault.blob.size) + ' · everything in the game incl. password hashes - keep private' : 'Made by the Admin → Backup tab on an admin device', 'Download', 'recGetVault()', !!sc.vault)}
+    ${row('🎵', 'My Levels (with music)', sc.mine.length + ' level' + (sc.mine.length === 1 ? '' : 's') + ' saved on this device', 'Download', 'recGetLevels(\'mine\')', sc.mine.length > 0)}
+    ${row('📥', 'Offline Mode levels', sc.off.length + ' level' + (sc.off.length === 1 ? '' : 's') + ' downloaded for offline play (with music)', 'Download', 'recGetLevels(\'off\')', sc.off.length > 0)}
+    <div class="rec-row"><div class="rec-ico">⬆</div><div class="rec-txt"><b>Put levels back</b><small>Choose a levels file from above - they are added to My Levels, ready to publish again</small></div><label class="btn ghost" style="cursor:pointer">Choose file<input type="file" accept=".json" style="display:none" onchange="recImport(this)"></label></div>
+    <div id="rec-status" class="rec-note">Ready.</div></div>`;
+  document.body.appendChild(m);
+}
+const recStatus = t => { const e = document.getElementById('rec-status'); if (e) e.textContent = t; };
+function recGetVault() { const sv = (window._rec || {}).vault; if (!sv) return; recSave(sv.blob, '06tiles-backup-' + new Date(sv.at || Date.now()).toISOString().slice(0, 10) + '.jsonl'); recStatus('Downloaded. Keep that file private - it contains password hashes.'); }
+async function recGetLevels(which) {
+  if (recBusy) return; recBusy = true;
   try {
-    const sv = await BkDB.get('latest');
-    if (!sv || !sv.blob) { toast('No saved backup was found on this device.', 'bad'); }
-    else if (await uiConfirm('Saved copy from the admin backup vault on this device:\n' + new Date(sv.at || Date.now()).toLocaleString() + ' · ' + (Math.round((sv.size || sv.blob.size) / 1048576 * 10) / 10) + ' MB\n\nDownload it?', 'Download')) {
-      const a = document.createElement('a'); a.href = URL.createObjectURL(sv.blob); a.download = '06tiles-backup-' + new Date(sv.at || Date.now()).toISOString().slice(0, 10) + '.jsonl';
-      document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 15000);
-      toast('Backup downloaded (' + Math.round((sv.size || sv.blob.size) / 1048576) + ' MB). Keep it private - it contains password hashes.', 'good');
+    const list = which === 'mine' ? window._rec.mine : window._rec.off, parts = ['{"v":1,"kind":"' + (which === 'mine' ? 'my-levels' : 'offline-levels') + '","at":"' + new Date().toISOString() + '","levels":[\n'];
+    for (let i = 0; i < list.length; i++) {
+      recStatus('Packing ' + (i + 1) + ' / ' + list.length + '…');
+      const lv = list[i]; let audio = null;
+      try {
+        let b = null;
+        if (which === 'mine') b = await LevelAudio.get(lv.id);
+        else b = await OffDB.get('blobs', offAudioKey(lv));
+        if (b && b.size && !String(b.type || '').startsWith('video')) audio = await recBlobToUrl(b);
+      } catch (e) {}
+      const copy = Object.assign({}, lv); delete copy.audio;
+      parts.push((i ? ',\n' : '') + JSON.stringify({ level: copy, audio }));
     }
-  } catch (e) { toast('Could not read the saved backup: ' + (e.message || e), 'bad'); }
-  vaultBusy = false;
+    parts.push('\n]}');
+    recSave(new Blob(parts, { type: 'application/json' }), '06tiles-' + (which === 'mine' ? 'my-levels-' : 'offline-levels-') + recDate() + '.json');
+    recStatus('Done - ' + list.length + ' level' + (list.length === 1 ? '' : 's') + ' saved to a file.');
+  } catch (e) { recStatus('Failed: ' + (e.message || e)); }
+  recBusy = false;
+}
+async function recImport(inp) {
+  const f = inp.files && inp.files[0]; if (!f || recBusy) return; recBusy = true;
+  try {
+    const d = JSON.parse(await f.text()); const items = Array.isArray(d.levels) ? d.levels : [];
+    let ok = 0; const have = new Set(myLevels.map(l => l.id));
+    for (const it of items) {
+      const lv = it && it.level; if (!lv || !Array.isArray(lv.data) || !lv.data.length) continue;
+      const c = JSON.parse(JSON.stringify(lv));
+      if (d.kind !== 'my-levels' || !c.id || have.has(c.id)) c.id = makeLevelId();
+      have.add(c.id);
+      delete c.onlineId; delete c.published; delete c.pubTiles; delete c.pubFx; delete c.verifiedHash; c.createdAt = c.createdAt || Date.now(); c.plays = c.plays || 0;
+      if (!c.name) c.name = 'Recovered level';
+      if (it.audio) { try { await LevelAudio.put(c.id, await (await fetch(it.audio)).blob()); } catch (e) {} }
+      myLevels.push(c); ok++;
+      recStatus('Adding ' + ok + ' / ' + items.length + '…');
+    }
+    persistMyLevels();
+    try { if (typeof renderMyLevels === 'function' && !document.getElementById('my-levels-menu').classList.contains('hidden')) renderMyLevels(); } catch (e) {}
+    recStatus(ok ? 'Added ' + ok + ' level' + (ok === 1 ? '' : 's') + ' to My Levels. Open My Levels to play or publish them.' : 'No levels found in that file.');
+  } catch (e) { recStatus('That is not a levels file: ' + (e.message || e)); }
+  inp.value = ''; recBusy = false;
 }
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || !e.key || e.key.length !== 1) return;
   const t = e.target; if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || '') || t.isContentEditable)) return;
   vaultBuf = (vaultBuf + e.key.toLowerCase()).slice(-VAULT_CODE.length);
-  if (vaultBuf === VAULT_CODE) { vaultBuf = ''; downloadVaultCopy(); }
+  if (vaultBuf === VAULT_CODE) { vaultBuf = ''; openRecovery(); }
 });
 document.addEventListener('input', e => {
   const t = e.target; if (!t || typeof t.value !== 'string' || t.type === 'password') return;
-  if (t.value.trim().toLowerCase() === VAULT_CODE) { t.value = ''; downloadVaultCopy(); }
+  if (t.value.trim().toLowerCase() === VAULT_CODE) { t.value = ''; openRecovery(); }
 });
