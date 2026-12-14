@@ -1212,11 +1212,12 @@ async function bkCollect(progress) {
   return new Blob(parts, { type: 'application/x-ndjson' });
 }
 let bkRunning = false;
-async function bkRunSave(progress) {
+async function bkRunSave(progress, guard) {
   if (bkRunning) return null;
   bkRunning = true;
   try {
     const blob = await bkCollect(progress);
+    if (guard) { const old = await BkDB.get('latest'); if (old && old.size && blob.size < old.size * 0.5) { try { localStorage.setItem('et_bk_last', String(Date.now())); } catch (e) {} return null; } }   // an automatic save never replaces a big saved copy with a much smaller one (e.g. when the server was reset)
     await BkDB.set('latest', { blob, at: Date.now(), size: blob.size });
     try { localStorage.setItem('et_bk_last', String(Date.now())); } catch (e) {}
     return blob;
@@ -1227,7 +1228,7 @@ async function bkAutoMaybe() {
   try {
     const last = Number(lsGet('et_bk_last') || 0);
     if (Date.now() - last < 20 * 3600 * 1000) return;
-    await bkRunSave(null);
+    await bkRunSave(null, true);
   } catch (e) {}
 }
 async function adminBackupHtml() {
